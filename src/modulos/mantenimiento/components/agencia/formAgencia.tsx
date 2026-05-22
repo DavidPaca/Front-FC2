@@ -7,6 +7,8 @@ import { Provincia } from "../../../../types/provincia";
 import { getAllProvincia } from "../../../../services/provinciaService";
 import { Canton } from "../../../../types/canton";
 import { getAllCanton, GetCantonByProvincia } from "../../../../services/cantonService";
+import { Parroquia, ParroquiaDTO } from "../../../../types/parroquia";
+import { getAllParroquia, getParroquiaByProvinciaCanton } from "../../../../services/parroquiaService";
 
 
 /////////// RECIBE DOS COMPONENTES DEL PADRE: DATA Y ONCLOSE ////////////
@@ -20,6 +22,8 @@ const FormAgencia: React.FC<FormAgenciaProps> = ({ data, onClose, onSave }) => {
     const dataCantonByProvinciaLoadedRef = useRef(false);
 
     const [selectedProvinciaCodigo, setSelectedProvinciaCodigo] = useState<string | null>(null);
+    const [selectedCantonCodToParroquia, setSelectedCantonCodToParroquia] = useState<string | null>(null);
+    const [selectedProvinciaCodToParroquia, setSelectedProvinciaCodToParroquia] = useState<string | null>(null);
 
     //                      *******************************************************
     //**********************                      Obtencion Data                   *********************/
@@ -42,14 +46,21 @@ const FormAgencia: React.FC<FormAgenciaProps> = ({ data, onClose, onSave }) => {
         [null]         // dependencia null = no ejecutar automáticamente al montar
     );
     useEffect(() => {
-        // ⚡ CONTROL CRUCIAL: Solo ejecuta si selectedProvinciaCodigo tiene un valor real y válido
+        // CONTROL CRUCIAL: Solo ejecuta si selectedProvinciaCodigo tiene un valor real y válido
         if (selectedProvinciaCodigo && selectedProvinciaCodigo.trim() !== "") {
             dataCantonExecute(selectedProvinciaCodigo, 'EC');
-            console.log("Ejecutando para provincia:", selectedProvinciaCodigo);
+            // console.log("Ejecutando para provincia:", selectedProvinciaCodigo);
         }
     }, [selectedProvinciaCodigo]);
     console.log("DATA DE CANTON BY PROVINCIA:", dataCantonByProvincia);
 
+    ///////////  DATA DE PARROQUIA  /////////////
+    const { data: dataParroquiaByProvinciaCanton, isLoading: dataParroquiaByProvinciaCantonLoading, execute: dataParroquiaByProvinciaCantonExecute } = useService<ParroquiaDTO[]>(
+        getParroquiaByProvinciaCanton,
+        [selectedProvinciaCodToParroquia, selectedCantonCodToParroquia],
+        []
+    );
+    console.log("DATA DE PARROQUIA BY PROVINCIA CANTON:", dataParroquiaByProvinciaCanton);
 
     /////////// PERMITE CONTROLARLO DESDE EL CODIGO (LIMPIAR, CARGAR DATOS, ETC.) ///////////
     const [form] = Form.useForm();
@@ -216,7 +227,15 @@ const FormAgencia: React.FC<FormAgenciaProps> = ({ data, onClose, onSave }) => {
                                     name="cantonID"
                                     rules={[{ required: true, message: "Seleccione un cantón" }]}
                                 >
-                                    <Select placeholder="Seleccione..." className="h-10" popupClassName="rounded-lg" loading={dataCantonLoading} disabled={dataCantonLoading || !selectedProvinciaCodigo} allowClear>
+                                    <Select placeholder="Seleccione..." className="h-10" popupClassName="rounded-lg" loading={dataCantonLoading} disabled={dataCantonLoading || !selectedProvinciaCodigo} allowClear
+                                        onChange={(value: string) => {
+                                            setSelectedProvinciaCodToParroquia(value); 
+                                            setSelectedCantonCodToParroquia(value); 
+                                            form.setFieldValue('cantonID', undefined);
+                                            console.log("Valor actualizadoDD EN PROVINCIA setSelectedProvinciaCodToParroquia:", value);
+                                            console.log("Valor actualizadoDD EN CANTON setSelectedCantonCodToParroquia:", value);
+                                        }}
+                                    >
                                         {dataCantonByProvincia?.map((cant: Canton) => (
                                             // Estructura uniforme: id-codigo para asegurar keys únicos en el render
                                             <Select.Option key={cant.codigo} value={cant.codigo}>
@@ -234,9 +253,13 @@ const FormAgencia: React.FC<FormAgenciaProps> = ({ data, onClose, onSave }) => {
                                     rules={[{ required: true, message: "Seleccione una parroquia" }]}
                                 >
                                     <Select placeholder="Seleccione..." className="h-10" popupClassName="rounded-lg">
-                                        <Select.Option value={1}>Mariscal Sucre</Select.Option>
-                                        <Select.Option value={2}>Maldonado</Select.Option>
-                                        <Select.Option value={3}>Ximena</Select.Option>
+                                        {
+                                            dataParroquiaByProvinciaCanton?.map((parroquia: ParroquiaDTO) => (
+                                                <Select.Option key={parroquia.codigo} value={parroquia.codigo}>
+                                                    {parroquia.nombreParroquia}
+                                                </Select.Option>
+                                            ))
+                                        }
                                     </Select>
                                 </Form.Item>
                             </Col>
