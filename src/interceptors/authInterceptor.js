@@ -1,10 +1,16 @@
 import axios from 'axios';
-
+import { devLog } from '../utils/devLog';
 // Crear una instancia de axios
 const axiosInstance = axios.create({
   //baseURL: process.env.REACT_APP_API_FC, // Reemplaza con tu URL base
-  timeout: 10000,
+  timeout: 120000,
 });
+
+export const initializeAuthService = (config) => {
+    const apiURL = config.REACT_APP_API_URL;
+    axiosInstance.defaults.baseURL = apiURL;
+    devLog('Auth Interceptor inicializado: ', apiURL);
+}
 
 // Función para obtener el token del localStorage
 const getAuthToken = () => {
@@ -30,6 +36,14 @@ axiosInstance.interceptors.request.use(
 axiosInstance.interceptors.response.use(
   (response) => response,
   (error) => {
+    console.log(error);
+     if (error.response?.status === 401) {
+      console.error('Sesión expirada o token inválido');
+      localStorage.removeItem('authToken');
+      sessionStorage.clear();
+      window.top.location.href= '/login';//Redirige a tu pagina de inicio/default page
+    }
+    
     if (!error.response && error.code === 'ERR_NETWORK') {
       console.error('Error de red detectado. Redirigiendo a /500.');
       
@@ -39,11 +53,7 @@ axiosInstance.interceptors.response.use(
       return new Promise(() => {}); // Retorna una promesa vacía para evitar que se propague
     }
 
-    if (error.response?.status === 401) {
-      console.error('Sesión expirada o token inválido');
-      localStorage.removeItem('authToken');
-      window.location.href = '/login';//Redirige a tu pagina de inicio/default page
-    }
+   
 
     return Promise.reject(error);
   }

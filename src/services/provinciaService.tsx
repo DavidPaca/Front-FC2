@@ -1,13 +1,20 @@
 import axios from "axios";
 import { Provincia } from "../types/provincia";
-const API_URL = process.env.REACT_APP_API_SA;
+import api from '../interceptors/authInterceptor';
+import { RoutesConfig } from "../types/routesConfig";
+const API_URL = '';
+
+const initializeProvinciaService = (config:RoutesConfig) => {
+  const apiURL = config.REACT_APP_API_URL;
+  console.log('Provincia Service inicializado: ', apiURL);
+}
 
 const getAllProvincia = async (): Promise<Provincia[]> => {
-  const response = await axios.get(`${API_URL}/Provincia/GetAll`);
+  const response = await api.get(`${API_URL}/Provincia/GetAll`);
   return response.data;
 };
 const getProvinciaByPais = async (pais: string): Promise<Provincia[]> => {
-  const response = await axios.get(`${API_URL}/Provincia/GetByPais?paisIso2=${pais}`);
+  const response = await api.get(`${API_URL}/Provincia/GetByPais?paisIso2=${pais}`);
   return response.data;
 };
-export { getAllProvincia, getProvinciaByPais };
+export { initializeProvinciaService, getAllProvincia, getProvinciaByPais };
