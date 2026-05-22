@@ -2,11 +2,11 @@ import axios from "axios";
 import { Provincia } from "../types/provincia";
 import api from '../interceptors/authInterceptor';
 import { RoutesConfig } from "../types/routesConfig";
-const API_URL = '';
+var API_URL = '';
 
 const initializeProvinciaService = (config:RoutesConfig) => {
-  const apiURL = config.REACT_APP_API_URL;
-  console.log('Provincia Service inicializado: ', apiURL);
+  API_URL = config.REACT_APP_SAU_API_URL;
+  console.log('Provincia Service inicializado: ', API_URL);
 }
 
 const getAllProvincia = async (): Promise<Provincia[]> => {

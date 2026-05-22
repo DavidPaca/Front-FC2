@@ -2,11 +2,11 @@ import axios from "axios";
 import { Canton } from "../types/canton";
 import api from '../interceptors/authInterceptor';
 import { RoutesConfig } from "../types/routesConfig";
-const API_URL = '';
+var API_URL = '';
 
 const initializeCantonService = (config:RoutesConfig) => {
-  const apiURL = config.REACT_APP_API_URL;
-  console.log('Canton Service inicializado: ', apiURL);
+  API_URL = config.REACT_APP_SAU_API_URL;
+  console.log('Canton Service inicializado: ', API_URL);
 }
 
 const getAllCanton = async (): Promise<Canton[]> => {

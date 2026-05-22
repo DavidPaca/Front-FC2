@@ -3,11 +3,11 @@ import { AgenciaDTO, insertAgenciaDTO } from "../types/agencia";
 import api from '../interceptors/authInterceptor';
 import { RoutesConfig } from "../types/routesConfig";
 
-const API_URL = '';
+var API_URL = '';
 
 const initializeAgenciaService = (config:RoutesConfig) => {
-  const apiURL = config.REACT_APP_API_URL;
-  console.log('Agencia Service inicializado: ', apiURL);
+  API_URL = config.REACT_APP_API_URL;
+  console.log('Agencia Service inicializado: ', API_URL);
 }
 
 const getAllAgencias = async (): Promise<AgenciaDTO[]> => {

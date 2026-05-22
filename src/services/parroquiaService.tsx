@@ -1,6 +1,13 @@
 import axios from "axios";
 import { Parroquia, ParroquiaDTO } from "../types/parroquia";
-const API_URL = process.env.REACT_APP_API_SA;
+import api from '../interceptors/authInterceptor';
+import { RoutesConfig } from "../types/routesConfig";
+var API_URL = '';
+
+const initializeParroquiaService = (config:RoutesConfig) => {
+  API_URL = config.REACT_APP_SAU_API_URL;
+  console.log('Parroquia Service inicializado: ', API_URL);
+}
 
 const getAllParroquia = async (): Promise<Parroquia[]> => {
   const response = await axios.get(`${API_URL}/Parroquia/GetParroquiaAll`);
@@ -12,6 +19,6 @@ const getParroquiaByProvinciaCanton = async (codigoProvincia: string, codigoCant
   return response.data;
 };
 
-export { getAllParroquia, getParroquiaByProvinciaCanton };
+export { initializeParroquiaService, getAllParroquia, getParroquiaByProvinciaCanton };
 
 

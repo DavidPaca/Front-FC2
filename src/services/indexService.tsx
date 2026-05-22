@@ -1,12 +1,20 @@
 import { RoutesConfig } from "../types/routesConfig";
 import { devGroupEnd, devGroupStart, devLog } from "../utils/devLog";
 import { initializeAuthService } from "../interceptors/authInterceptor.js";
+import { initializeAgenciaService } from "./agenciaService";
+import { initializeCantonService } from "./cantonService";
+import { initializeProvinciaService } from "./provinciaService";
+import { initializeParroquiaService } from "./parroquiaService";
 
 type ServiceInitializer = (config: RoutesConfig) => void;
 
 
 const allServices: ServiceInitializer[] = [
   initializeAuthService,
+  initializeAgenciaService,
+  initializeCantonService,
+  initializeProvinciaService,
+  initializeParroquiaService,
 ];
 
 //Funcion Maestra de inicialización de servicios
