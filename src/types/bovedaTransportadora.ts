@@ -3,16 +3,17 @@ export interface BovedaTransportadoraDTO {
     agenciaID: number;
     agenciaNombre: string;
     codigo: string;
-    estado: string;
     cupoSuperior: number;
     cupoInferior: number;
-    Responsable: string;
+    responsableID: number;
+    responsable: string;
     transportadoraID: number;
     transportadoraNombre: string;
     contacto: string;
-    frecuenciaTrasladoID: number;
+    frecuenciaTrasladadoID: number;
     frecuenciaTrasladoNombre: string;
     placa: string;
+    estado: string;
 };
 
 export interface insertBovedaTransportadoraDTO {
@@ -21,8 +22,9 @@ export interface insertBovedaTransportadoraDTO {
     cupoSuperior: number;
     cupoInferior: number;
     responsableID: number;
-    transportadoraID: number;
+    transportadoraID: number;  
     contacto: string;
-    frecuenciaTrasladoID: number;
+    frecuenciaTrasladadoID: number;  
     placa: string;
+    estado: string;
 };

@@ -7,16 +7,22 @@ import { ColumnType } from "antd/es/table";
 import { Table, Input, Button, Space, Tooltip, Modal } from "antd";
 import { SearchOutlined, PlusOutlined, DownloadOutlined, EditOutlined, DeleteOutlined, FolderOpenOutlined } from "@ant-design/icons";
 
-import { BovedaDTO } from "../../types/boveda";
+import { BovedaDTO, insertBovedaDTO } from "../../types/boveda";
+import { getAllBoveda, createBoveda, updateBoveda, deleteBoveda } from "../../services/bovedaService";
+
 import FormBoveda from "./components/boveda/formBoveda";
 
 const Boveda = () => {
     const [searchText, setSearchText] = useState("");
     const [isExporting, setIsExporting] = useState(false);
-    const [bovedaData, setBovedaData] = useState<any[]>([]);
+    // const [bovedaData, setBovedaData] = useState<any[]>([]);
+    const [bovedaData, setBovedaData] = useState<BovedaDTO[] | null>([]);
     const [isLoading, setIsLoading] = useState<boolean>(true);
+    const [isSaving, setIsSaving] = useState<boolean>(false);
 
     const [isModalOpen, setIsModalOpen] = useState(false);
+    const [isModalUpdateOpen, setIsModalUpdateOpen] = useState(false);
+
     const [bovedaSeleccionada, setBovedaSeleccionada] = useState<any | null>(null);
 
     //                      *******************************************************
@@ -24,24 +30,24 @@ const Boveda = () => {
     //                      *******************************************************
 
     ///////////  DATA DE BOVEDAS  /////////////
+    const { data: dataBovedaAll, isLoading: dataBovedaLoading, execute: dataBovedaExecute } = useService<BovedaDTO[]>(
+        getAllBoveda,
+        [],
+        []
+    );
     useEffect(() => {
         // Función que simula la petición al backend/SP
         const cargarDataArtificial = () => {
             setIsLoading(true);
-            const mockData = [
-                { bovedaID: 1, agenciaID: 1, codigo: "BOV-001", responsableID: 1, responsableLiquidezID: 1, tipo: 1, limiteInferior: 100, limiteSuperior: 200, saldoOptimo: 150 },
-                { bovedaID: 2, agenciaID: 2, codigo: "BOV-002", responsableID: 2, responsableLiquidezID: 2, tipo: 1, limiteInferior: 100, limiteSuperior: 200, saldoOptimo: 150 },
-                { bovedaID: 3, agenciaID: 3, codigo: "BOV-003", responsableID: 3, responsableLiquidezID: 3, tipo: 1, limiteInferior: 100, limiteSuperior: 200, saldoOptimo: 150 },
-                { bovedaID: 4, agenciaID: 4, codigo: "BOV-004", responsableID: 4, responsableLiquidezID: 4, tipo: 1, limiteInferior: 100, limiteSuperior: 200, saldoOptimo: 150 },
-            ];
             // Simulamos un retraso de red de 1 segundo
             setTimeout(() => {
-                setBovedaData(mockData);
+                setBovedaData(dataBovedaAll);
                 setIsLoading(false);
             }, 1000);
         };
         cargarDataArtificial();
-    }, []);
+    }, [dataBovedaAll]);
+    // console.log("DATA DE BOVEDAS DATA DATA DE DATATABLE BOVEDAS: ", dataBovedaAll);
 
     ///////////  MODAL CREATE  /////////////
     const createModal = () => {
@@ -52,13 +58,129 @@ const Boveda = () => {
     ///////////  MODAL UPDATE  /////////////
     const modalUpdate = (record: any) => {
         setBovedaSeleccionada(record); // Pasamos los datos de la fila a editar
-        setIsModalOpen(true);
+        setIsModalUpdateOpen(true);
     };
 
     ///////////  MODAL CERRAR  /////////////
     const modalClose = () => {
         setIsModalOpen(false);
+        setIsModalUpdateOpen(false);
         setBovedaSeleccionada(null);
+    };
+
+    ///////////  CREAR BOVEDA  /////////////
+    const handleBovedaCreate = async (data: insertBovedaDTO) => {
+        // console.log("Creando Boveda:", data);
+        try {
+            setIsSaving(true);
+            await createBoveda(data);
+            modalClose();
+            // Alerta de éxito
+            Swal.fire({
+                title: "¡Guardado exitoso!",
+                text: "El registro ha sido guardado correctamente.",
+                icon: "success",
+                confirmButtonColor: "#2563eb", // Color azul personalizado (Match con Tailwind bg-blue-600)
+                // timer: 2500,
+                timerProgressBar: true
+            });
+            // Cargar nuevamente los datos
+            dataBovedaExecute();
+        }
+        catch (error) {
+            console.error("Error al crear Boveda:", error);
+            Swal.fire({
+                title: "Error al guardar",
+                text: "No se pudo registrar la Boveda. Inténtalo de nuevo.",
+                icon: "error",
+                confirmButtonColor: "#ef4444"
+            });
+        }
+        finally {
+            setIsSaving(false);
+        }
+    };
+
+    ///////////  UPDATE BOVEDA  /////////////
+    const handleBovedaUpdate = async (data: insertBovedaDTO) => {
+        console.log("Actualizando Boveda:", data, bovedaSeleccionada?.bovedaID);
+        try {
+            setIsSaving(true);
+            // Asegúrate de importar e implementar tu función real 'updateBoveda' en tus servicios
+            await updateBoveda(data, bovedaSeleccionada.bovedaID);
+            modalClose();
+            // Alerta de éxito
+            Swal.fire({
+                title: "¡Actualización exitosa!",
+                text: "Los datos de la Boveda se han actualizado correctamente.",
+                icon: "success",
+                confirmButtonColor: "#2563eb",
+                // timer: 2500,
+                timerProgressBar: true
+            });
+
+            // Cargar nuevamente los datos
+            dataBovedaExecute();
+        } catch (error) {
+            console.error("Error al actualizar Boveda:", error);
+            Swal.fire({
+                title: "Error al actualizar",
+                text: "Ocurrió un problema al guardar los cambios.",
+                icon: "error",
+                confirmButtonColor: "#ef4444"
+            });
+        } finally {
+            setIsSaving(false);
+        }
+    };
+
+    ///////////  DELETE BOVEDA  /////////////
+    const handleBovedaDelete = async (record: BovedaDTO) => {
+        console.log("Eliminando Boveda:", record);
+        Swal.fire({
+            title: "¿Está seguro?",
+            text: `Vas a borrar definitivamente la Boveda "${record.codigo}". Esta acción no se puede deshacer.`,
+            icon: "warning",
+            showCancelButton: true,
+            confirmButtonColor: "#d33",
+            cancelButtonColor: "#3085d6",
+            confirmButtonText: "Sí, eliminar",
+            cancelButtonText: "Cancelar",
+            reverseButtons: true // Pone el botón de confirmar a la derecha (estándar UX)
+        }).then(async (result) => {
+            // 2. Si el usuario confirma la acción
+            if (result.isConfirmed) {
+                try {
+                    setIsLoading(true); // Bloqueamos la tabla con su spinner nativo
+
+                    // Ejecutamos el servicio pasando el ID correspondiente
+                    await deleteBoveda(record.bovedaID);
+
+                    // Alerta de éxito total
+                    Swal.fire({
+                        title: "¡Eliminado con éxito!",
+                        text: "El registro ha sido removido del sistema.",
+                        icon: "success",
+                        confirmButtonColor: "#2563eb",
+                        // timer: 2000,
+                        timerProgressBar: true
+                    });
+
+                    // Refrescamos la data desde el SP / Backend
+                    dataBovedaExecute();
+                } catch (error) {
+                    console.error("Error al eliminar Boveda:", error);
+                    Swal.fire({
+                        title: "Error al intentar eliminar",
+                        text: "No se pudo procesar la solicitud. Inténtalo más tarde.",
+                        icon: "error",
+                        confirmButtonColor: "#ef4444"
+                    });
+                } finally {
+                    setIsLoading(false); // Liberamos el estado de carga de la tabla
+                }
+            }
+        });
     };
 
     ///////////  DATATABLE  /////////////
@@ -83,6 +205,24 @@ const Boveda = () => {
             render: (text) => <span className="text-slate-600">{text}</span>,
         },
         {
+            title: "Cupo Inferior",
+            dataIndex: "limiteInferior",
+            key: "limiteInferior",
+            render: (text) => <span className="text-slate-600">{text}</span>,
+        },
+        {
+            title: "Cupo Superior",
+            dataIndex: "limiteSuperior",
+            key: "limiteSuperior",
+            render: (text) => <span className="text-slate-600">{text}</span>,
+        },
+        {
+            title: "Saldo Óptimo",
+            dataIndex: "saldoOptimo",
+            key: "saldoOptimo",
+            render: (text) => <span className="text-slate-600">{text}</span>,
+        },
+        {
             title: "Acciones",
             key: "acciones",
             className: "text-center",
@@ -101,7 +241,7 @@ const Boveda = () => {
                             type="text"
                             icon={<DeleteOutlined className="text-red-500 hover:text-red-700 text-base" />}
                             onClick={() => {
-                                // handleDeleteAgencia(record);
+                                handleBovedaDelete(record);
                                 console.log("Eliminar Agencia: ", record);
                             }}
                         />
@@ -112,7 +252,7 @@ const Boveda = () => {
     ];
 
     ///////////  FILTRADO DE BUSCADOR  /////////////
-    const dataFiltrada = bovedaData.filter((item) =>
+    const dataFiltrada = bovedaData?.filter((item) =>
         item.agenciaID.toString().includes(searchText.toString()) ||
         item.codigo.toString().includes(searchText.toString())
     );
@@ -175,7 +315,8 @@ const Boveda = () => {
                         // dataSource={datagetAllAgencias} // <--- Descomenta para pasar la data real
                         dataSource={dataFiltrada} // Array vacío temporal para previsualización
                         columns={columns}
-                        rowKey={(record) => record.agenciaID || record.nombre}
+                        // rowKey={(record) => record.agenciaID || record.nombre}
+                        rowKey={(record) => record.bovedaID} // Usa bovedaID directo ya que es único y numérico
                         size="middle"
                         loading={isLoading}
                         scroll={{ x: "max-content" }}
@@ -192,10 +333,19 @@ const Boveda = () => {
                 {/* LLAMADO DE COMPONENTE FORMAGENCIA */}
                 {isModalOpen && (
                     <FormBoveda
-                        data={bovedaSeleccionada}
+                        data={null}
                         onClose={modalClose}
+                        onSave={handleBovedaCreate}
                     />
                 )}
+                {isModalUpdateOpen && (
+                    <FormBoveda
+                        data={bovedaSeleccionada}
+                        onClose={modalClose}
+                        onSave={handleBovedaUpdate}
+                    />
+                )
+                }
             </div>
             <ToastContainer position="top-right" autoClose={3000} />
         </div>

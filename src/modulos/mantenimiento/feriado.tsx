@@ -4,45 +4,61 @@ import { toast, ToastContainer } from "react-toastify";
 import Swal from "sweetalert2";
 import { ColumnType } from "antd/es/table";
 
-import { Table, Input, Button, Space, Tooltip, Modal } from "antd";
+import { Table, Input, Button, Space, Tooltip, Modal, Tag } from "antd";
 import { SearchOutlined, PlusOutlined, DownloadOutlined, EditOutlined, DeleteOutlined, FolderOpenOutlined } from "@ant-design/icons";
 
 import { FeriadoAgenciaDTO, FeriadoDTO, insertFeriadoDTO } from "../../types/feriado";
+import { FeriadoAgrupadoResponseDTO } from "../../types/agenciaFeriado";
+import { createFeriado, updateFeriado, deleteFeriado } from "../../services/feriadoService";
+import { getAllAgenciasFeriado } from "../../services/agenciaFeriadoService";
+
 import FormFeriado from "./components/feriados/formFeriado";
 
 const Feriado = () => {
     const [searchText, setSearchText] = useState("");
     const [isExporting, setIsExporting] = useState(false);
-    const [feriadosData, setFeriadosData] = useState<any[]>([]);
+    const [feriadosData, setFeriadosData] = useState<FeriadoAgrupadoResponseDTO[] | null>([]);
     const [isLoading, setIsLoading] = useState<boolean>(true);
+    const [isSaving, setIsSaving] = useState<boolean>(false);
 
     const [isModalOpen, setIsModalOpen] = useState(false);
+    const [isModalUpdateOpen, setIsModalUpdateOpen] = useState(false);
     const [feriadoSeleccionado, setFeriadoSeleccionado] = useState<any | null>(null);
 
     //                      *******************************************************
     //**********************                      Obtencion Data                   *********************/
     //                      *******************************************************
+    ///////////  DATA DE AGENCIAS FERIADOS  /////////////
+    const { data: dataAgenciasFeriado, isLoading: dataAgenciasFeriadoLoading, execute: dataAgenciasFeriadoExecute } = useService<FeriadoAgrupadoResponseDTO[]>(
+        getAllAgenciasFeriado,
+        [],
+        []
+    );
+    useEffect(() => {
+        dataAgenciasFeriadoExecute();
+    }, []);
+    console.log("DATA AGENCIAS FERIADOS FERIADOS SA: ", dataAgenciasFeriado);
 
     ///////////  DATA DE FERIADOS  /////////////
     useEffect(() => {
         // Función que simula la petición al backend/SP
         const cargarDataArtificial = () => {
             setIsLoading(true);
-            const mockData = [
-                { fechaID: 1, fecha: new Date(), descripcion: "Feriado 1", esNacional: true, estado: "Activo" },
-                { fechaID: 2, fecha: new Date(), descripcion: "Feriado 2", esNacional: true, estado: "Activo" },
-                { fechaID: 3, fecha: new Date(), descripcion: "Feriado 3", esNacional: true, estado: "Activo" },
-                { fechaID: 4, fecha: new Date(), descripcion: "Feriado 4", esNacional: true, estado: "Activo" },
-            ];
+            // const mockData = [
+            //     { fechaID: 1, fecha: new Date(), descripcion: "Feriado 1", esNacional: true, estado: "Activo" },
+            //     { fechaID: 2, fecha: new Date(), descripcion: "Feriado 2", esNacional: true, estado: "Activo" },
+            //     { fechaID: 3, fecha: new Date(), descripcion: "Feriado 3", esNacional: true, estado: "Activo" },
+            //     { fechaID: 4, fecha: new Date(), descripcion: "Feriado 4", esNacional: true, estado: "Activo" },
+            // ];
             // Simulamos un retraso de red de 1 segundo
             setTimeout(() => {
-                setFeriadosData(mockData);
+                setFeriadosData(dataAgenciasFeriado);
                 setIsLoading(false);
             }, 1000);
         };
 
         cargarDataArtificial();
-    }, []);
+    }, [dataAgenciasFeriado]);
 
     ///////////  MODAL CREATE  /////////////
     const createModal = () => {
@@ -52,27 +68,223 @@ const Feriado = () => {
 
     ///////////  MODAL UPDATE  /////////////
     const modalUpdate = (record: any) => {
+        console.log("VER RECORD:", record);
         setFeriadoSeleccionado(record); // Pasamos los datos de la fila a editar
-        setIsModalOpen(true);
+        setIsModalUpdateOpen(true);
     };
 
     ///////////  MODAL CERRAR  /////////////
     const modalClose = () => {
         setIsModalOpen(false);
+        setIsModalUpdateOpen(false);
         setFeriadoSeleccionado(null);
     };
 
+    ///////////  CREAR FERIADO  /////////////
+    const handleFeriadoCreate = async (data: any) => {
+        console.log("Creando Feriado:", data);
+        try {
+            setIsSaving(true);
+            // 🚀 Construimos el payload plano y exacto con mayúsculas para el InsertFeriadoDTO de .NET
+            const payloadBackend = {
+                Fecha: data.fecha,
+                Descripcion: data.descripcion,
+                EsNacional: data.esNacional, // Ya es un number (1 o 0) gracias al formulario
+                Estado: data.estado || "V",
+                // Extraemos los IDs mapeados desde los objetos del DTO
+                AgenciasID: data.feriadoAgencia
+                    ? data.feriadoAgencia.map((ag: any) => ag.agenciaID || ag.id || ag)
+                    : []
+            };
+
+            console.log("Payload final enviado al API de .NET:", payloadBackend);
+            await createFeriado(payloadBackend as any);
+            modalClose();
+            // Alerta de éxito
+            Swal.fire({
+                title: "¡Guardado exitoso!",
+                text: "El registro ha sido guardado correctamente.",
+                icon: "success",
+                confirmButtonColor: "#2563eb", // Color azul personalizado (Match con Tailwind bg-blue-600)
+                // timer: 2500,
+                timerProgressBar: true
+            });
+            // Cargar nuevamente los datos
+            dataAgenciasFeriadoExecute();
+        }
+        catch (error) {
+            console.error("Error al crear Feriado:", error);
+            Swal.fire({
+                title: "Error al guardar",
+                text: "No se pudo registrar la Feriado. Inténtalo de nuevo.",
+                icon: "error",
+                confirmButtonColor: "#ef4444"
+            });
+        }
+        finally {
+            dataAgenciasFeriadoExecute();
+            setIsSaving(false);
+        }
+    };
+
+    ///////////  UPDATE FERIADO  /////////////
+    const handleFeriadoUpdate = async (data: insertFeriadoDTO) => {
+        console.log("Actualizando Feriado:", data, feriadoSeleccionado?.feriadoID);
+        // Obtenemos el ID desde nuestro estado donde guardamos la fila seleccionada
+        const fechaID = feriadoSeleccionado?.feriadoID;
+        console.log("ID del registro a actualizar: ", fechaID);
+        if (!fechaID) {
+            Swal.fire({
+                title: "Error",
+                text: "No se pudo identificar el ID del registro a actualizar.",
+                icon: "error"
+            });
+            return;
+        }
+        console.log("Actualizando Feriado ID:", fechaID, "con nueva data:", data);
+
+        try {
+            setIsSaving(true);
+
+            // 🚀 Construimos el payload plano con PascalCase alineado a tu backend de .NET
+            const payloadBackend = {
+                FechaID: fechaID,
+                Fecha: data.fecha,
+                Descripcion: data.descripcion,
+                EsNacional: data.esNacional, // Se mantiene el number (1 o 0)
+                Estado: feriadoSeleccionado?.estado || "V",
+                // Extraemos el listado de agencias seleccionadas
+                AgenciasID: data.feriadoAgencia
+                    ? data.feriadoAgencia.map((ag: any) => ag.agenciaID || ag.id || ag)
+                    : []
+            };
+
+            console.log("Payload enviado al API de actualización:", payloadBackend);
+
+            // Invocamos tu servicio real pasando el payload estructurado y su identificador
+            await updateFeriado(payloadBackend as any, fechaID);
+            modalClose();
+            // Alerta de éxito
+            Swal.fire({
+                title: "¡Actualización exitosa!",
+                text: "Los datos de la Feriado se han actualizado correctamente.",
+                icon: "success",
+                confirmButtonColor: "#2563eb",
+                // timer: 2500,
+                timerProgressBar: true
+            });
+
+            // Cargar nuevamente los datos
+            dataAgenciasFeriadoExecute();
+        } catch (error) {
+            console.error("Error al actualizar Feriado:", error);
+            Swal.fire({
+                title: "Error al actualizar",
+                text: "Ocurrió un problema al guardar los cambios.",
+                icon: "error",
+                confirmButtonColor: "#ef4444"
+            });
+        } finally {
+            dataAgenciasFeriadoExecute();
+            setIsSaving(false);
+        }
+    };
+
+    ///////////  DELETE FERIADO  /////////////
+    const handleDeleteFeriado = async (record: FeriadoAgrupadoResponseDTO) => {
+        console.log("Eliminando Feriado:", record);
+        Swal.fire({
+            title: "¿Está seguro?",
+            text: `Vas a borrar definitivamente la Feriado "${record.fecha}". Esta acción no se puede deshacer.`,
+            icon: "warning",
+            showCancelButton: true,
+            confirmButtonColor: "#d33",
+            cancelButtonColor: "#3085d6",
+            confirmButtonText: "Sí, eliminar",
+            cancelButtonText: "Cancelar",
+            reverseButtons: true // Pone el botón de confirmar a la derecha (estándar UX)
+        }).then(async (result) => {
+            // 2. Si el usuario confirma la acción
+            if (result.isConfirmed) {
+                try {
+                    setIsLoading(true); // Bloqueamos la tabla con su spinner nativo
+
+                    // Ejecutamos el servicio pasando el ID correspondiente
+                    await deleteFeriado(record.feriadoID);
+
+                    // Alerta de éxito total
+                    Swal.fire({
+                        title: "¡Eliminado con éxito!",
+                        text: "El registro ha sido removido del sistema.",
+                        icon: "success",
+                        confirmButtonColor: "#2563eb",
+                        // timer: 2000,
+                        timerProgressBar: true
+                    });
+
+                    // Refrescamos la data desde el SP / Backend
+                    dataAgenciasFeriadoExecute();
+                } catch (error) {
+                    console.error("Error al eliminar Feriado:", error);
+                    Swal.fire({
+                        title: "Error al intentar eliminar",
+                        text: "No se pudo procesar la solicitud. Inténtalo más tarde.",
+                        icon: "error",
+                        confirmButtonColor: "#ef4444"
+                    });
+                } finally {
+                    setIsLoading(false); // Liberamos el estado de carga de la tabla
+                }
+            }
+        });
+    };
+
     ///////////  DATATABLE  /////////////
-    const columns: ColumnType<FeriadoDTO>[] = [
+    const columns: ColumnType<FeriadoAgrupadoResponseDTO>[] = [
         {
             title: "Fecha",
             dataIndex: "fecha",
             key: "fecha",
             render: (text) => {
-                // Validamos si es una instancia de Date para evitar errores visuales
-                const fechaTexto = text instanceof Date ? text.toLocaleDateString("es-EC") : text;
-                return <span className="font-medium text-slate-700">{fechaTexto}</span>;
+                // Si viene un string con fecha y hora, extraemos solo la fecha (YYYY-MM-DD o MM/DD/YYYY)
+                const fechaTexto = typeof text === "string" ? text.split(" ")[0] : text;
+
+                // Formateamos para asegurar consistencia visual legible
+                const fechaFormateada = fechaTexto instanceof Date
+                    ? fechaTexto.toLocaleDateString("es-EC")
+                    : fechaTexto;
+
+                return <span className="font-semibold text-slate-700 tracking-wide">{fechaFormateada}</span>;
             },
+        },
+        {
+            title: "Agencias",
+            dataIndex: "agencias", // 👈 Cambiado para mapear el arreglo completo de agencias de la fila
+            key: "agencias",
+            width: 100,
+            render: (agencias: any[]) => (
+                <Space size={[0, 6]} wrap>
+                    {agencias && agencias.length > 0 ? (
+                        agencias.map((ag) => {
+                            const nombreLimpio = ag.agenciaNombre
+                                ? ag.agenciaNombre.replace(/COOPERATIVA DE AHORRO Y CREDITO CREDIAMIGO LTDA\s*-\s*/gi, "")
+                                : "Sin nombre";
+
+                            return (
+                                <Tag
+                                    key={ag.agenciaID}
+                                    // Eliminamos el color nativo para usar la paleta exacta de Tailwind
+                                    className="bg-slate-100 text-slate-600 border-slate-200/70 rounded-lg font-medium px-2.5 py-0.5 text-xs shadow-sm"
+                                >
+                                    {nombreLimpio}
+                                </Tag>
+                            );
+                        })
+                    ) : (
+                        <span className="text-slate-400 text-xs italic">No asignadas</span>
+                    )}
+                </Space>
+            ),
         },
         {
             title: "Descripción",
@@ -84,7 +296,19 @@ const Feriado = () => {
             title: "Estado",
             dataIndex: "estado",
             key: "estado",
-            render: (text) => <span className="font-medium text-slate-700">{text}</span>,
+            render: (estado: string) => {
+                const esActivo = estado === "V";
+                return (
+                    <Tag
+                        className={`rounded-lg font-semibold px-2.5 py-0.5 text-xs border-none shadow-sm ${esActivo
+                            ? "bg-green-50 text-green-600"
+                            : "bg-red-50 text-red-600"
+                            }`}
+                    >
+                        {esActivo ? "Activo" : "Inactivo"}
+                    </Tag>
+                );
+            }
         },
         {
             title: "Acciones",
@@ -105,7 +329,7 @@ const Feriado = () => {
                             type="text"
                             icon={<DeleteOutlined className="text-red-500 hover:text-red-700 text-base" />}
                             onClick={() => {
-                                // handleDeleteAgencia(record);
+                                handleDeleteFeriado(record);
                                 console.log("Eliminar Agencia: ", record);
                             }}
                         />
@@ -116,7 +340,7 @@ const Feriado = () => {
     ];
 
     ///////////  FILTRADO DE BUSCADOR  /////////////
-    const dataFiltrada = feriadosData.filter((item) =>
+    const dataFiltrada = (feriadosData || []).filter((item) =>
         item.descripcion.toString().includes(searchText.toString())
     );
 
@@ -178,7 +402,7 @@ const Feriado = () => {
                         // dataSource={datagetAllAgencias} // <--- Descomenta para pasar la data real
                         dataSource={dataFiltrada} // Array vacío temporal para previsualización
                         columns={columns}
-                        rowKey={(record) => record.fechaID || record.descripcion}
+                        rowKey={(record) => record.feriadoID}
                         size="middle"
                         loading={isLoading}
                         scroll={{ x: "max-content" }}
@@ -195,8 +419,17 @@ const Feriado = () => {
                 {/* LLAMADO DE COMPONENTE FORMAGENCIA */}
                 {isModalOpen && (
                     <FormFeriado
-                        data={feriadoSeleccionado}
+                        data={null}
                         onClose={modalClose}
+                        onSave={handleFeriadoCreate}
+                    />
+                )}
+                {isModalUpdateOpen && (
+                    <FormFeriado
+                        data={feriadoSeleccionado}
+                        // data={feriadosData}
+                        onClose={modalClose}
+                        onSave={handleFeriadoUpdate}
                     />
                 )}
             </div>

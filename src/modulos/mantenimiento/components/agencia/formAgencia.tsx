@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from "react";
+import React, { use, useEffect, useRef, useState } from "react";
 import { Form, Input, Select, InputNumber, Button, Space, Row, Col, Modal } from "antd";
 import useService from "../../../../hooks/useService";
 
@@ -6,10 +6,11 @@ import { AgenciaDTO, insertAgenciaDTO } from "../../../../types/agencia";
 import { Provincia } from "../../../../types/provincia";
 import { getAllProvincia } from "../../../../services/provinciaService";
 import { Canton } from "../../../../types/canton";
-import { getAllCanton, GetCantonByProvincia } from "../../../../services/cantonService";
-import { Parroquia, ParroquiaDTO } from "../../../../types/parroquia";
-import { getAllParroquia, getParroquiaByProvinciaCanton } from "../../../../services/parroquiaService";
-
+import { GetCantonByProvincia } from "../../../../services/cantonService";
+import { ParroquiaDTO } from "../../../../types/parroquia";
+import { getParroquiaByProvinciaCanton } from "../../../../services/parroquiaService";
+import { HorarioAtencion } from "../../../../types/horarioAtencion";
+import { getAllHorarioAtencion } from "../../../../services/horarioAtencionService";
 
 /////////// RECIBE DOS COMPONENTES DEL PADRE: DATA Y ONCLOSE ////////////
 interface FormAgenciaProps {
@@ -23,11 +24,11 @@ const FormAgencia: React.FC<FormAgenciaProps> = ({ data, onClose, onSave }) => {
 
     const [selectedProvinciaCodigo, setSelectedProvinciaCodigo] = useState<string | null>(null);
     const [selectedCantonCodToParroquia, setSelectedCantonCodToParroquia] = useState<string | null>(null);
-    const [selectedProvinciaCodToParroquia, setSelectedProvinciaCodToParroquia] = useState<string | null>(null);
 
     //                      *******************************************************
     //**********************                      Obtencion Data                   *********************/
     //                      *******************************************************
+
     ///////////  DATA DE PROVINCIAS  /////////////
     const { data: dataProvincia, isLoading: dataProvinciaLoading, execute: dataProvinciaExecute } = useService<Provincia[]>(
         getAllProvincia,
@@ -37,7 +38,6 @@ const FormAgencia: React.FC<FormAgenciaProps> = ({ data, onClose, onSave }) => {
     useEffect(() => {
         dataProvinciaExecute();
     }, []);
-    // console.log("DATA DE PROVINCIAS:", dataProvincia);
 
     ///////////  DATA DE CANTON  /////////////
     const { data: dataCantonByProvincia, isLoading: dataCantonLoading, execute: dataCantonExecute } = useService<Canton[]>(
@@ -47,20 +47,32 @@ const FormAgencia: React.FC<FormAgenciaProps> = ({ data, onClose, onSave }) => {
     );
     useEffect(() => {
         // CONTROL CRUCIAL: Solo ejecuta si selectedProvinciaCodigo tiene un valor real y válido
-        if (selectedProvinciaCodigo && selectedProvinciaCodigo.trim() !== "") {
+        if (selectedProvinciaCodigo) {
             dataCantonExecute(selectedProvinciaCodigo, 'EC');
-            // console.log("Ejecutando para provincia:", selectedProvinciaCodigo);
         }
     }, [selectedProvinciaCodigo]);
-    console.log("DATA DE CANTON BY PROVINCIA:", dataCantonByProvincia);
+
 
     ///////////  DATA DE PARROQUIA  /////////////
     const { data: dataParroquiaByProvinciaCanton, isLoading: dataParroquiaByProvinciaCantonLoading, execute: dataParroquiaByProvinciaCantonExecute } = useService<ParroquiaDTO[]>(
         getParroquiaByProvinciaCanton,
-        [selectedProvinciaCodToParroquia, selectedCantonCodToParroquia],
+        [
+            selectedProvinciaCodigo ? Number(selectedProvinciaCodigo).toString() : null,
+            selectedCantonCodToParroquia ? Number(selectedCantonCodToParroquia).toString() : null
+        ],
+        [selectedProvinciaCodigo, selectedCantonCodToParroquia] // Agregamos las dependencias para que reaccione a los cambios
+    );
+
+    ///////////  DATA DE HORARIO ATENCION  /////////////
+    const { data: dataHorarioAtencion, isLoading: dataHorarioAtencionLoading, execute: dataHorarioAtencionExecute } = useService<HorarioAtencion[]>(
+        getAllHorarioAtencion,
+        [],
         []
     );
-    console.log("DATA DE PARROQUIA BY PROVINCIA CANTON:", dataParroquiaByProvinciaCanton);
+    useEffect(() => {
+        dataHorarioAtencionExecute();
+    }, []);
+    // console.log("DATA HORARIO ATENCION: ", dataHorarioAtencion);
 
     /////////// PERMITE CONTROLARLO DESDE EL CODIGO (LIMPIAR, CARGAR DATOS, ETC.) ///////////
     const [form] = Form.useForm();
@@ -68,19 +80,35 @@ const FormAgencia: React.FC<FormAgenciaProps> = ({ data, onClose, onSave }) => {
     /////////// CARGA DATOS CUANDO SE ABRE EN MODO EDITAR (SE EJECUTA CADA VEZ QUE CAMBIA "DATA") ////////////
     useEffect(() => {
         if (data) {
+            // console.log("DATA AGENCIA EN LA OPCION DE EDITAR (IF): ", data);
             form.setFieldsValue(data);   // Modo edición: pre-carga los campos con los datos de la fila
         } else {
             form.resetFields();   // Modo creación: asegura que el formulario esté limpio
+            setSelectedProvinciaCodigo(null);
+            setSelectedCantonCodToParroquia(null);
         }
     }, [data, form]);
+
+    useEffect(() => {
+        if (data && data.provinciaID && dataProvincia) {
+            const codigoProvincia = dataProvincia!.find((prov: Provincia) => prov.provinciaID === data.provinciaID)?.codigo;
+            setSelectedProvinciaCodigo(codigoProvincia!);
+        }
+    }, [dataProvincia]);
+
+    useEffect(() => {
+        if (data && data.cantonID && dataCantonByProvincia) {
+            const codigoCanton = dataCantonByProvincia!.find((cant: Canton) => cant.cantonID === data.cantonID)?.codigo;
+            setSelectedCantonCodToParroquia(codigoCanton!);
+        }
+    }, [dataCantonByProvincia]);
 
     /////////// SUBMIT, SE EJECUTA CUANDO EL FORMULARIO ES VALIDO Y EL USUARIO PRESIONA GUARDAR ////////////
     const onFinish = (values: any) => {
         const insertAgenciaDTO: insertAgenciaDTO = {
             ...values,
         };
-        onSave(values, data?.agenciaID); // Cierra el modal tras guardar
-        onClose(); // Cierra el modal tras guardar
+        onSave(values, data?.agenciaID); // Envía los datos modificados junto con el ID de la agencia
     };
 
     return (
@@ -89,7 +117,7 @@ const FormAgencia: React.FC<FormAgenciaProps> = ({ data, onClose, onSave }) => {
             open={true}       // Siempre visible: si este componente existe, el modal se muestra
             onCancel={onClose} // Botón X del modal → cierra
             width={900}        // ← AMPLIADO para distribuir campos horizontalmente
-            centered           // Centrado vertical en la pantalla (por defecto)
+            centered           // Centrado vertical en la pantalla
             styles={{ body: { padding: 0 } }} // Quitamos el padding por defecto para alinear el scroll al borde
             footer={
                 <div className="flex justify-end pt-4 pb-2 px-6 border-t border-slate-100">
@@ -117,17 +145,11 @@ const FormAgencia: React.FC<FormAgenciaProps> = ({ data, onClose, onSave }) => {
                 form={form}
                 layout="vertical"       // Labels encima de cada campo
                 onFinish={onFinish}     // Se llama cuando pasa todas las validaciones
-                //requiredMark="optional" // Muestra "(Opcional)" en campos no requeridos
                 className="space-y-6"
             >
                 <div className="max-h-[60vh] md:max-h-[65vh] overflow-y-auto p-6 space-y-6 pr-4">
                     {/* SECCIÓN 1 — IDENTIFICACIÓN */}
                     <div className="space-y-4">
-                        {/* <div className="border-b border-slate-100 pb-1">
-                            <h3 className="text-xs font-bold uppercase tracking-wider text-slate-400">
-                                Identificación
-                            </h3>
-                        </div> */}
                         <Row gutter={[10, 0]}>
 
                             {/* Nombre */}
@@ -182,9 +204,23 @@ const FormAgencia: React.FC<FormAgenciaProps> = ({ data, onClose, onSave }) => {
                             <Col xs={24} md={12}>
                                 <Form.Item
                                     label={<span className="text-slate-600 font-medium">Horario de atención</span>}
-                                    name="horarioAtencion"
+                                    name="horarioAtencionID"
                                 >
-                                    <Input placeholder="08:00 a 17:00" className="rounded-lg h-10" />
+                                    <Select
+                                        placeholder="Seleccione..."
+                                        className="h-10"
+                                        styles={{ popup: { root: { borderRadius: '8px' } } }}
+                                        loading={dataHorarioAtencionLoading}
+                                        disabled={dataHorarioAtencionLoading}
+                                        allowClear
+                                    >
+                                        {dataHorarioAtencion
+                                            ?.map((horarioAtencion: HorarioAtencion) => (
+                                                <Select.Option key={horarioAtencion.horarioAtencionID} value={horarioAtencion.horarioAtencionID}>
+                                                    {horarioAtencion.nombre}
+                                                </Select.Option>
+                                            ))}
+                                    </Select>
                                 </Form.Item>
                             </Col>
                             {/* Código SEPS */}
@@ -203,23 +239,36 @@ const FormAgencia: React.FC<FormAgenciaProps> = ({ data, onClose, onSave }) => {
                                     name="provinciaID"
                                     rules={[{ required: true, message: "Seleccione un provincia" }]}
                                 >
-                                    <Select placeholder="Seleccione..." className="h-10" popupClassName="rounded-lg" loading={dataProvinciaLoading} disabled={dataProvinciaLoading} allowClear
+                                    <Select
+                                        placeholder="Seleccione..."
+                                        className="h-10"
+                                        // popupClassName="rounded-lg"
+                                        styles={{
+                                            popup: {
+                                                root: { borderRadius: '8px' }
+                                            }
+                                        }}
+                                        loading={dataProvinciaLoading}
+                                        disabled={dataProvinciaLoading}
+                                        allowClear
                                         onChange={(value: string) => {
-                                            setSelectedProvinciaCodigo(value); // ya es directamente el codigo
-                                            form.setFieldValue('cantonID', undefined);
-                                            console.log("Valor actualizadoDD EN PROVINCIA:", value);
+                                            const codigoProvincia = dataProvincia!.find((prov: Provincia) => prov.provinciaID === Number(value))?.codigo;
+                                            setSelectedProvinciaCodigo(codigoProvincia!);
+                                            setSelectedCantonCodToParroquia(null);
+                                            // form.setFieldsValue({ nombre: undefined, parroquiaID: undefined });
                                         }}
                                     >
                                         {dataProvincia
                                             ?.filter((prov: Provincia) => prov.paisIso2 === "EC" && prov.codigo !== "00")
                                             .map((prov: Provincia) => (
-                                                <Select.Option key={prov.codigo} value={prov.codigo}>
+                                                <Select.Option key={prov.codigo} value={prov.provinciaID}>
                                                     {prov.nombre}
                                                 </Select.Option>
                                             ))}
                                     </Select>
                                 </Form.Item>
                             </Col>
+
                             {/* Cantón */}
                             <Col xs={24} sm={8}>
                                 <Form.Item
@@ -227,18 +276,24 @@ const FormAgencia: React.FC<FormAgenciaProps> = ({ data, onClose, onSave }) => {
                                     name="cantonID"
                                     rules={[{ required: true, message: "Seleccione un cantón" }]}
                                 >
-                                    <Select placeholder="Seleccione..." className="h-10" popupClassName="rounded-lg" loading={dataCantonLoading} disabled={dataCantonLoading || !selectedProvinciaCodigo} allowClear
+                                    <Select
+                                        placeholder="Seleccione..."
+                                        className="h-10"
+                                        styles={{
+                                            popup: {
+                                                root: { borderRadius: '8px' }
+                                            }
+                                        }}
+                                        loading={dataCantonLoading}
+                                        disabled={dataCantonLoading || !selectedProvinciaCodigo}
+                                        allowClear
                                         onChange={(value: string) => {
-                                            setSelectedProvinciaCodToParroquia(value); 
-                                            setSelectedCantonCodToParroquia(value); 
-                                            form.setFieldValue('cantonID', undefined);
-                                            console.log("Valor actualizadoDD EN PROVINCIA setSelectedProvinciaCodToParroquia:", value);
-                                            console.log("Valor actualizadoDD EN CANTON setSelectedCantonCodToParroquia:", value);
+                                            const codigoCanton = dataCantonByProvincia!.find((cant: Canton) => cant.cantonID === Number(value))?.codigo;
+                                            setSelectedCantonCodToParroquia(codigoCanton!);
                                         }}
                                     >
                                         {dataCantonByProvincia?.map((cant: Canton) => (
-                                            // Estructura uniforme: id-codigo para asegurar keys únicos en el render
-                                            <Select.Option key={cant.codigo} value={cant.codigo}>
+                                            <Select.Option key={cant.cantonID} value={cant.cantonID}>
                                                 {cant.nombre}
                                             </Select.Option>
                                         ))}
@@ -252,14 +307,22 @@ const FormAgencia: React.FC<FormAgenciaProps> = ({ data, onClose, onSave }) => {
                                     name="parroquiaID"
                                     rules={[{ required: true, message: "Seleccione una parroquia" }]}
                                 >
-                                    <Select placeholder="Seleccione..." className="h-10" popupClassName="rounded-lg">
-                                        {
-                                            dataParroquiaByProvinciaCanton?.map((parroquia: ParroquiaDTO) => (
-                                                <Select.Option key={parroquia.codigo} value={parroquia.codigo}>
-                                                    {parroquia.nombreParroquia}
-                                                </Select.Option>
-                                            ))
-                                        }
+                                    <Select
+                                        placeholder="Seleccione..."
+                                        className="h-10"
+                                        styles={{
+                                            popup: {
+                                                root: { borderRadius: '8px' }
+                                            }
+                                        }}
+                                        loading={dataParroquiaByProvinciaCantonLoading}
+                                        disabled={dataParroquiaByProvinciaCantonLoading || !selectedCantonCodToParroquia}
+                                    >
+                                        {dataParroquiaByProvinciaCanton?.map((parroquia: ParroquiaDTO) => (
+                                            <Select.Option key={parroquia.parroquiaID} value={parroquia.parroquiaID}>
+                                                {parroquia.nombreParroquia}
+                                            </Select.Option>
+                                        ))}
                                     </Select>
                                 </Form.Item>
                             </Col>

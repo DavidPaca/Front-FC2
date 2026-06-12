@@ -1,20 +1,79 @@
 import React, { useEffect } from "react";
+import useService from "../../../../hooks/useService";
 import { Form, Input, Select, InputNumber, Button, Space, Row, Col, Modal } from "antd";
+
 import { AgenciaDTO } from "../../../../types/agencia";
+import { BovedaTransportadoraDTO, insertBovedaTransportadoraDTO } from "../../../../types/bovedaTransportadora";
+import { getAllAgencias } from "../../../../services/agenciaService";
+import { userInstitucionDTO } from "../../../../types/user";
+import { getUserInstitucion } from "../../../../services/userService";
+import { FrecuenciaTraslado } from "../../../../types/frecuenciaTraslado";
+import { getAllFrecuenciaTraslado } from "../../../../services/frecuenciaTraslado";
+import { transportadora } from "../../../../types/transportadoras";
+import { getAllTransportadora } from "../../../../services/transportadoraService";
 
 /////////// RECIBE DOS COMPONENTES DEL PADRE: DATA Y ONCLOSE ////////////
 interface FormBovedaTransportadoraProps {
-    data: AgenciaDTO | null;
+    data: BovedaTransportadoraDTO | null;
     onClose: () => void;
+    onSave: (data: insertBovedaTransportadoraDTO, id?: number) => void;
 }
 
-const FormBovedaTransportadora: React.FC<FormBovedaTransportadoraProps> = ({ data, onClose }) => {
+const FormBovedaTransportadora: React.FC<FormBovedaTransportadoraProps> = ({ data, onClose, onSave }) => {
+
+    //                      *******************************************************
+    //**********************                      Obtencion Data                   *********************/
+    //                      *******************************************************
+    ///////////  DATA DE AGENCIAS  /////////////
+    const { data: dataAgencias, isLoading: dataAgenciasLoading, execute: dataAgenciasExecute } = useService<AgenciaDTO[]>(
+        getAllAgencias,
+        [],
+        []
+    );
+    useEffect(() => {
+        dataAgenciasExecute();
+    }, []);
+    // console.log("DATA AGENCIAS DATA DATA DE DATATABLE BOVEDAS: ", dataAgencias);
+
+    ///////////  DATA USUARIOS  /////////////
+    const { data: dataUser, isLoading: dataUserLoading, execute: dataUserExecute } = useService<userInstitucionDTO[]>(
+        getUserInstitucion,
+        [],
+        []
+    );
+    useEffect(() => {
+        dataUserExecute();
+    }, []);
+    // console.log("DATA USUARIOS DATA DATA DE DATATABLE BOVEDAS: ", dataUser);
+
+    ///////////  DATA FRECUENCIA TRASLADO  /////////////
+    const { data: dataFrecuenciaTraslado, isLoading: dataFrecuenciaTrasladoLoading, execute: dataFrecuenciaTrasladoExecute } = useService<FrecuenciaTraslado[]>(
+        getAllFrecuenciaTraslado,
+        [],
+        []
+    );
+    useEffect(() => {
+        dataFrecuenciaTrasladoExecute();
+    }, []);
+    // console.log("DATA FRECUENCIA TRASLADO: ", dataFrecuenciaTraslado);
+
+    ///////////  DATA TRANSPORTADORAS  /////////////
+    const { data: dataTransportadora, isLoading: dataTransportadoraLoading, execute: dataTransportadoraExecute } = useService<transportadora[]>(
+        getAllTransportadora,
+        [],
+        []
+    );
+    useEffect(() => {
+        dataTransportadoraExecute();
+    }, []);
+    // console.log("DATA TRANSPORTADORAS DATA DATA DE DATATABLE BOVEDA TRANSPORTADORAS: ", dataTransportadora);
+
     /////////// PERMITE CONTROLARLO DESDE EL CODIGO (LIMPIAR, CARGAR DATOS, ETC.) ///////////
     const [form] = Form.useForm();
 
     /////////// CARGA DATOS CUANDO SE ABRE EN MODO EDITAR (SE EJECUTA CADA VEZ QUE CAMBIA "DATA") ////////////
     useEffect(() => {
-        if (data) {
+        if (data) {            
             form.setFieldsValue(data);   // Modo edición: pre-carga los campos con los datos de la fila
         } else {
             form.resetFields();   // Modo creación: asegura que el formulario esté limpio
@@ -23,11 +82,15 @@ const FormBovedaTransportadora: React.FC<FormBovedaTransportadoraProps> = ({ dat
 
     /////////// SUBMIT, SE EJECUTA CUANDO EL FORMULARIO ES VALIDO Y EL USUARIO PRESIONA GUARDAR ////////////
     const onFinish = (values: any) => {
-        console.log("Valores enviados al backend:", {
+        // console.log("Valores enviados al backend:", {
+        //     ...values,
+        //     agenciaID: data?.agenciaID || 0 // 0 = nuevo registro | número = actualización
+        // });
+        // onClose(); // Cierra el modal tras guardar
+        const insertBovedaTransportadoraDTO: insertBovedaTransportadoraDTO = {
             ...values,
-            agenciaID: data?.agenciaID || 0 // 0 = nuevo registro | número = actualización
-        });
-        onClose(); // Cierra el modal tras guardar
+        };
+        onSave(values, data?.bovedaTransportadoraID); // Envía los datos modificados junto con el ID de la agencia
     };
 
     return (
@@ -76,22 +139,32 @@ const FormBovedaTransportadora: React.FC<FormBovedaTransportadoraProps> = ({ dat
                             </h3>
                         </div>
                         <Row gutter={[10, 0]}>
-                            <Col xs={24} md={12}>
+                            <Col xs={24} md={14}>
                                 <Form.Item
                                     label={<span className="text-slate-600 font-medium">Seleccione una Agencia</span>}
                                     name="agenciaID"
                                     rules={[{ required: true, message: "Seleccione una agencia" }]}
                                 >
-                                    <Select placeholder="Seleccione..." className="h-10" popupClassName="rounded-lg">
-                                        <Select.Option value={1}>Agencia Matriz Quito</Select.Option>
-                                        <Select.Option value={2}>Agencia El Condado</Select.Option>
-                                        <Select.Option value={3}>Agencia Centro Histórico</Select.Option>
-                                        <Select.Option value={4}>Agencia Riobamba</Select.Option>
-                                        <Select.Option value={5}>Agencia Guayaquil Sur</Select.Option>
+                                    <Select
+                                        placeholder="Seleccione..."
+                                        className="h-10"
+                                        styles={{ popup: { root: { borderRadius: '8px' } } }}
+                                        loading={dataAgenciasLoading}
+                                        disabled={dataAgenciasLoading}
+                                        allowClear
+                                    >
+                                        {
+                                            dataAgencias
+                                                ?.map((agencia: AgenciaDTO) => (
+                                                    <Select.Option key={agencia.agenciaID} value={agencia.agenciaID}>
+                                                        {agencia.nombre}
+                                                    </Select.Option>
+                                                ))
+                                        }
                                     </Select>
                                 </Form.Item>
                             </Col>
-                            <Col xs={24} md={6}>
+                            <Col xs={24} md={5}>
                                 <Form.Item
                                     label={<span className="text-slate-600 font-medium">Código de Bóveda</span>}
                                     name="codigo"
@@ -100,15 +173,19 @@ const FormBovedaTransportadora: React.FC<FormBovedaTransportadoraProps> = ({ dat
                                     <Input placeholder="Ej. BOV-001" className="rounded-lg h-10" />
                                 </Form.Item>
                             </Col>
-                            <Col xs={24} md={6}>
+                            <Col xs={24} md={5}>
                                 <Form.Item
                                     label={<span className="text-slate-600 font-medium">Estado</span>}
                                     name="estado"
                                     rules={[{ required: true, message: "Requerido" }]}
                                 >
-                                    <Select placeholder="Seleccione..." className="h-10" popupClassName="rounded-lg">
-                                        <Select.Option value={1}>Activa</Select.Option>
-                                        <Select.Option value={2}>Inactiva</Select.Option>
+                                    <Select
+                                        placeholder="Seleccione..."
+                                        className="h-10"
+                                        styles={{ popup: { root: { borderRadius: '8px' } } }}
+                                    >
+                                        <Select.Option value="V">Activa</Select.Option>
+                                        <Select.Option value="I">Inactiva</Select.Option>
                                     </Select>
                                 </Form.Item>
                             </Col>
@@ -127,7 +204,7 @@ const FormBovedaTransportadora: React.FC<FormBovedaTransportadoraProps> = ({ dat
                             <Col xs={24} sm={12}>
                                 <Form.Item
                                     label={<span className="text-slate-600 font-medium">Cupo Superior</span>}
-                                    name="limiteSuperior"
+                                    name="cupoSuperior"
                                     rules={[{ required: true, message: "Requerido" }]}
                                 >
                                     <InputNumber
@@ -140,7 +217,7 @@ const FormBovedaTransportadora: React.FC<FormBovedaTransportadoraProps> = ({ dat
                             <Col xs={24} sm={12}>
                                 <Form.Item
                                     label={<span className="text-slate-600 font-medium">Cupo Inferior</span>}
-                                    name="limiteInferior"
+                                    name="cupoInferior"
                                     rules={[{ required: true, message: "Requerido" }]}
                                 >
                                     <InputNumber
@@ -167,44 +244,84 @@ const FormBovedaTransportadora: React.FC<FormBovedaTransportadoraProps> = ({ dat
                             <Col xs={24} md={12}>
                                 <Form.Item
                                     label={<span className="text-slate-600 font-medium">Responsable Institucional</span>}
-                                    name="responsableInstitucional"
+                                    name="responsableID"
                                     rules={[{ required: true, message: "Requerido" }]}
                                 >
-                                    <Input placeholder="Nombres y apellidos" className="rounded-lg h-10" />
+                                    <Select
+                                        placeholder="Seleccione..."
+                                        className="h-10"
+                                        styles={{ popup: { root: { borderRadius: '8px' } } }}
+                                        loading={dataUserLoading}
+                                        disabled={dataUserLoading}
+                                        allowClear
+                                    >
+                                        {dataUser
+                                            ?.map((usuario: userInstitucionDTO) => (
+                                                <Select.Option key={usuario.usuarioID} value={usuario.usuarioID}>
+                                                    {usuario.nombreUsuario}
+                                                </Select.Option>
+                                            ))
+                                        }
+                                    </Select>
                                 </Form.Item>
                             </Col>
                             <Col xs={24} md={12}>
                                 <Form.Item
                                     label={<span className="text-slate-600 font-medium">Persona a cargo ETV</span>}
-                                    name="personaCargoETV"
+                                    name="transportadoraID"
                                     rules={[{ required: true, message: "Requerido" }]}
                                 >
-                                    <Select placeholder="Seleccione..." className="h-10" popupClassName="rounded-lg">
-                                        <Select.Option value={1}>Responsable 1</Select.Option>
-                                        <Select.Option value={2}>Responsable 2</Select.Option>
-                                        <Select.Option value={3}>Responsable 3</Select.Option>
+                                    <Select
+                                        placeholder="Seleccione..."
+                                        className="h-10"
+                                        styles={{ popup: { root: { borderRadius: '8px' } } }}
+                                        loading={dataTransportadoraLoading}
+                                        disabled={dataTransportadoraLoading}
+                                        allowClear
+                                    >
+                                        {dataTransportadora
+                                            ?.map((transportadora: transportadora) => (
+                                                <Select.Option key={transportadora.transportadoraID} value={transportadora.transportadoraID}>
+                                                    {transportadora.nombre}
+                                                </Select.Option>
+                                            ))
+                                        }
                                     </Select>
                                 </Form.Item>
                             </Col>
                             <Col xs={24} md={8}>
                                 <Form.Item
                                     label={<span className="text-slate-600 font-medium">Número de Contacto</span>}
-                                    name="numeroContacto"
+                                    name="contacto"
                                     rules={[{ required: true, message: "Requerido" }]}
                                 >
-                                    <Input placeholder="Ej. 09X XXX XXXX" className="rounded-lg h-10" />                                </Form.Item>
+                                    <Input
+                                        placeholder="Ej. 09X XXX XXXX"
+                                        className="rounded-lg h-10"
+                                    />
+                                </Form.Item>
                             </Col>
                             <Col xs={24} md={8}>
                                 <Form.Item
                                     label={<span className="text-slate-600 font-medium">Frecuencia de traslado</span>}
-                                    name="frecuenciaTraslado"
+                                    name="frecuenciaTrasladadoID"
                                     rules={[{ required: true, message: "Requerido" }]}
                                 >
-                                    <Select placeholder="Seleccione..." className="h-10" popupClassName="rounded-lg">
-                                        <Select.Option value={1}>Diaria</Select.Option>
-                                        <Select.Option value={2}>Cada 2 días</Select.Option>
-                                        <Select.Option value={3}>Semanal</Select.Option>
-                                        <Select.Option value={4}>Bajo demanda</Select.Option>
+                                    <Select
+                                        placeholder="Seleccione..."
+                                        className="h-10"
+                                        styles={{ popup: { root: { borderRadius: '8px' } } }}
+                                        loading={dataFrecuenciaTrasladoLoading}
+                                        disabled={dataFrecuenciaTrasladoLoading}
+                                        allowClear
+                                    >
+                                        {dataFrecuenciaTraslado
+                                            ?.map((ft: FrecuenciaTraslado) => (
+                                                <Select.Option key={ft.frecuenciaTrasladoID} value={ft.frecuenciaTrasladoID}>
+                                                    {ft.nombre}
+                                                </Select.Option>
+                                            ))
+                                        }
                                     </Select>
                                 </Form.Item>
                             </Col>

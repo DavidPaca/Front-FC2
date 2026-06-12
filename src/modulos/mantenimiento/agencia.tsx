@@ -10,10 +10,9 @@ import { Table, Input, Button, Space, Tooltip, Modal } from "antd";
 import { SearchOutlined, PlusOutlined, DownloadOutlined, EditOutlined, DeleteOutlined, FolderOpenOutlined } from "@ant-design/icons";
 
 import { AgenciaDTO, insertAgenciaDTO } from "../../types/agencia";
-import { getAllAgencias, createAgencia } from "../../services/agenciaService";
+import { getAllAgencias, createAgencia, updateAgencia, deleteAgencia } from "../../services/agenciaService";
 
 import FormAgencia from "./components/agencia/formAgencia";
-import { m } from "framer-motion";
 
 const Agencia = () => {
     // Estados temporales para control de búsquedas (conecta con tu lógica real)
@@ -21,6 +20,7 @@ const Agencia = () => {
     const [isExporting, setIsExporting] = useState(false);
     const [agenciasData, setAgenciasData] = useState<any[]>([]);
     const [isLoading, setIsLoading] = useState<boolean>(true);
+    const [isSaving, setIsSaving] = useState<boolean>(false);
 
     const [isModalOpen, setIsModalOpen] = useState(false);
     const [isModalUpdateOpen, setIsModalUpdateOpen] = useState(false);
@@ -37,7 +37,6 @@ const Agencia = () => {
         [],
         []
     );
-    console.log("DATA DE AGENCIAS:", dataAgencias);
 
     useEffect(() => {
         // Función que simula la petición al backend/SP
@@ -60,6 +59,7 @@ const Agencia = () => {
 
         cargarDataArtificial();
     }, [dataAgencias]);
+    // console.log("AGENCIAS DATA DATA DE DATATABLE: ", dataAgencias);
 
     // Funciones controladoras
     ///////////  MODAL CREATE  /////////////
@@ -71,6 +71,7 @@ const Agencia = () => {
     ///////////  MODAL UPDATE  /////////////
     const modalUpdate = (record: any) => {
         setAgenciaSeleccionada(record); // Pasamos los datos de la fila a editar
+        // console.log("DATOS AGENCIA EN LA OPCION DE EDITAR (MODAL UPDATE): ", record);
         setIsModalUpdateOpen(true);
     };
 
@@ -81,21 +82,117 @@ const Agencia = () => {
         setAgenciaSeleccionada(null);
     };
 
-    ///////////  AGENCIA CREATE  /////////////
+    ///////////  CREAR AGENCIA  /////////////
     const handleAgenciaCreate = async (data: insertAgenciaDTO) => {
-        console.log("Creando Agencia:", data);
-        await createAgencia(data);
-        // Cargar nuevamente los datos
-        dataAgenciasExecute();
+        // console.log("Creando Agencia:", data);
+        try {
+            setIsSaving(true); // Activamos el estado de carga
+            await createAgencia(data);
+            modalClose();
+            // Alerta de éxito
+            Swal.fire({
+                title: "¡Guardado exitoso!",
+                text: "La nueva agencia ha sido registrada correctamente.",
+                icon: "success",
+                confirmButtonColor: "#2563eb", // Color azul personalizado (Match con Tailwind bg-blue-600)
+                // timer: 2500,
+                timerProgressBar: true
+            });
+            // Cargar nuevamente los datos
+            dataAgenciasExecute();
+        } catch (error) {
+            console.error("Error al crear agencia:", error);
+            Swal.fire({
+                title: "Error al guardar",
+                text: "No se pudo registrar la agencia. Inténtalo de nuevo.",
+                icon: "error",
+                confirmButtonColor: "#ef4444"
+            });
+        } finally {
+            setIsSaving(false);
+        }
     };
 
-
-    ///////////  AGENCIA CREATE  /////////////
+    ///////////  AGENCIA UPDATE  /////////////
     const handleAgenciaUpdate = async (data: insertAgenciaDTO) => {
-        console.log("Actuakizabdo Agencia:", data, agenciaSeleccionada.agenciaID);
-        //await updateAgencia(data,agenciaSeleccionada.agenciaID);
-        // Cargar nuevamente los datos
-        dataAgenciasExecute();
+        // console.log("Actualizando Agencia:", data, agenciaSeleccionada?.agenciaID);
+        try {
+            setIsSaving(true);
+            // Asegúrate de importar e implementar tu función real 'updateAgencia' en tus servicios
+            await updateAgencia(data, agenciaSeleccionada.agenciaID);
+            modalClose();
+            // Alerta de éxito
+            Swal.fire({
+                title: "¡Actualización exitosa!",
+                text: "Los datos de la agencia se han actualizado correctamente.",
+                icon: "success",
+                confirmButtonColor: "#2563eb",
+                // timer: 2500,
+                timerProgressBar: true
+            });
+
+            // Cargar nuevamente los datos
+            dataAgenciasExecute();
+        } catch (error) {
+            console.error("Error al actualizar agencia:", error);
+            Swal.fire({
+                title: "Error al actualizar",
+                text: "Ocurrió un problema al guardar los cambios.",
+                icon: "error",
+                confirmButtonColor: "#ef4444"
+            });
+        } finally {
+            setIsSaving(false);
+        }
+    };
+
+    ///////////  AGENCIA DELETE  /////////////
+    const handleAgenciaDelete = async (record: AgenciaDTO) => {
+        // 1. Mostrar confirmación previa al usuario
+        Swal.fire({
+            title: "¿Firme en eliminar esta agencia?",
+            text: `Vas a borrar definitivamente la "${record.nombre}". Esta acción no se puede deshacer.`,
+            icon: "warning",
+            showCancelButton: true,
+            confirmButtonColor: "#ef4444", // Rojo peligro
+            cancelButtonColor: "#64748b",  // Slate text-muted
+            confirmButtonText: "Sí, eliminar",
+            cancelButtonText: "Cancelar",
+            reverseButtons: true // Pone el botón de confirmar a la derecha (estándar UX)
+        }).then(async (result) => {
+            // 2. Si el usuario confirma la acción
+            if (result.isConfirmed) {
+                try {
+                    setIsLoading(true); // Bloqueamos la tabla con su spinner nativo
+
+                    // Ejecutamos el servicio pasando el ID correspondiente
+                    await deleteAgencia(record.agenciaID);
+
+                    // Alerta de éxito total
+                    Swal.fire({
+                        title: "¡Eliminado con éxito!",
+                        text: "El registro ha sido removido del sistema.",
+                        icon: "success",
+                        confirmButtonColor: "#2563eb",
+                        // timer: 2000,
+                        timerProgressBar: true
+                    });
+
+                    // Refrescamos la data desde el SP / Backend
+                    dataAgenciasExecute();
+                } catch (error) {
+                    console.error("Error al eliminar agencia:", error);
+                    Swal.fire({
+                        title: "Error al intentar eliminar",
+                        text: "No se pudo procesar la solicitud. Inténtalo más tarde.",
+                        icon: "error",
+                        confirmButtonColor: "#ef4444"
+                    });
+                } finally {
+                    setIsLoading(false); // Liberamos el estado de carga de la tabla
+                }
+            }
+        });
     };
 
     ///////////  DATATABLE  /////////////
@@ -115,8 +212,8 @@ const Agencia = () => {
         },
         {
             title: "Atención",
-            dataIndex: "horarioAtencion",
-            key: "horarioAtencion",
+            dataIndex: "horarioNombre",
+            key: "horarioNombre",
             render: (text) => <span className="text-slate-600">{text}</span>,
         },
         {
@@ -157,7 +254,7 @@ const Agencia = () => {
                             type="text"
                             icon={<DeleteOutlined className="text-red-500 hover:text-red-700 text-base" />}
                             onClick={() => {
-                                // handleDeleteAgencia(record);
+                                handleAgenciaDelete(record);
                                 console.log("Eliminar Agencia: ", record);
                             }}
                         />
@@ -231,7 +328,7 @@ const Agencia = () => {
                 {/* TABLA CONTENEDORA */}
                 <div className="overflow-hidden rounded-xl border border-gray-200 shadow-sm">
                     <Table
-                        // dataSource={datagetAllAgencias} // <--- Descomenta para pasar la data real
+                        // dataSource={dataAgencias} // <--- Descomenta para pasar la data real
                         dataSource={dataFiltrada} // Array vacío temporal para previsualización
                         columns={columns}
                         rowKey={(record) => record.agenciaID || record.nombre}
@@ -260,6 +357,7 @@ const Agencia = () => {
                     <FormAgencia
                         data={agenciaSeleccionada}
                         onClose={modalClose}
+                        // onSave={handleAgenciaUpdate}
                         onSave={handleAgenciaUpdate}
                     />
                 )}

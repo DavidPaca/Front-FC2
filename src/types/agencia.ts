@@ -4,7 +4,7 @@ export interface AgenciaDTO {
     codigoInterno: string;
     codigoSEPS: string;
     direccion: string;
-    horarioAtencion: string;
+    horarioAtencionID: number;
     numeroBovedas: string;
     provinciaID: number;
     provinciaNombre: string;
@@ -22,7 +22,7 @@ export interface insertAgenciaDTO {
     codigoInterno: string;
     codigoSEPS: string;
     direccion: string;
-    horarioAtencion: string;
+    horarioAtencionID: number;
     numeroBovedas: string;
     provinciaID: number;
     cantonID: number;

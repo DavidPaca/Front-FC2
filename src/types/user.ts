@@ -100,3 +100,22 @@ export interface ImagenUsuarioDTO {
   UserID: number;
   Imagen: string;
 }
+
+export interface userInstitucionDTO {
+  usuarioID: number;
+  empleadoID: number;
+  usuario: string;
+  clave: string;
+  perfilIDs: string;
+  codigoInterno: string;
+  administrador: number;
+  nombrePerfil: string;
+  nombreEmpleado: string;
+  fechaExpiracion: string;
+  institucionID: number;
+  nombreUsuario: string;
+  nombreInstitucion: string;
+  estado: string;
+  estadoNombre: string;
+  fechaCambioClave: string;
+};

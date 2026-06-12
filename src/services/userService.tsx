@@ -6,6 +6,7 @@ import { GetUsuariosByInstitucionDTO, TokenRequest } from "../types/user";
 var API_URL = '';
 
 const initializeUserService = (config: RoutesConfig) => {
+  // API_URL = config.REACT_APP_SAU_API_URL;
   API_URL = config.REACT_APP_SAU_API_URL;
   console.log('User Service inicializado: ', API_URL);
 }
@@ -20,4 +21,15 @@ const getUsersByIntitucion = async (institucionID: number): Promise<GetUsuariosB
   return response.data;
 };
 
-export { initializeUserService, validateToken, getUsersByIntitucion };
+const getUserInstitucion = async () =>{
+  try{
+    const response = await api.get(`${API_URL}/Usuario/GetUserInstitucion`);
+    return response.data;
+  }
+  catch (error) {
+    console.error("Error al obtener usuarios:", error);
+    throw error;
+  }
+};
+
+export { initializeUserService, validateToken, getUsersByIntitucion, getUserInstitucion };

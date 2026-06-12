@@ -5,6 +5,13 @@ import { initializeAgenciaService } from "./agenciaService";
 import { initializeCantonService } from "./cantonService";
 import { initializeProvinciaService } from "./provinciaService";
 import { initializeParroquiaService } from "./parroquiaService";
+import { initializeHorarioAtencionService } from "./horarioAtencionService";
+import { initializeUserService } from "./userService";
+import { initializeBovedaTransportadoraService } from "./bovedaTransportadoraService";
+import { initializeFrecuenciaTrasladoService } from "./frecuenciaTraslado";
+import { initializeTransportadoraService } from "./transportadoraService";
+import { initializeAgenciaFeriadoService } from "./agenciaFeriadoService";
+import { initializeFeriadoService } from "./feriadoService";
 
 type ServiceInitializer = (config: RoutesConfig) => void;
 
@@ -15,6 +22,13 @@ const allServices: ServiceInitializer[] = [
   initializeCantonService,
   initializeProvinciaService,
   initializeParroquiaService,
+  initializeHorarioAtencionService,
+  initializeUserService,
+  initializeBovedaTransportadoraService,
+  initializeFrecuenciaTrasladoService,
+  initializeTransportadoraService,
+  initializeAgenciaFeriadoService,
+  initializeFeriadoService,
 ];
 
 //Funcion Maestra de inicialización de servicios

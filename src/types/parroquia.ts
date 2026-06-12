@@ -8,6 +8,7 @@ export interface Parroquia {
 };
 
 export interface ParroquiaDTO {
+    parroquiaID: number;
     codigoProvincia: string;
     codigoCanton: string;
     codigo: string;

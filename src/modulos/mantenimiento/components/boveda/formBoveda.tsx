@@ -1,15 +1,47 @@
 import React, { useEffect } from "react";
-import { Form, Input, Select, InputNumber, Button, Space, Row, Col, Modal } from "antd";
+import { Form, Input, Select, InputNumber, Button, Space, Row, Col, Modal, Alert } from "antd";
 
 import { BovedaDTO, insertBovedaDTO } from "../../../../types/boveda";
+import { AgenciaDTO } from "../../../../types/agencia";
+import { getAllAgencias } from "../../../../services/agenciaService";
+import useService from "../../../../hooks/useService";
+import { userInstitucionDTO } from "../../../../types/user";
+import { getUserInstitucion } from "../../../../services/userService";
 
 /////////// RECIBE DOS COMPONENTES DEL PADRE: DATA Y ONCLOSE ////////////
 interface FormBovedaProps {
     data: BovedaDTO | null;
     onClose: () => void;
+    onSave: (data: insertBovedaDTO, id?: number) => void;
 }
 
-const FormBoveda: React.FC<FormBovedaProps> = ({ data, onClose }) => {
+const FormBoveda: React.FC<FormBovedaProps> = ({ data, onClose, onSave }) => {
+
+    //                      *******************************************************
+    //**********************                      Obtencion Data                   *********************/
+    //                      *******************************************************
+    ///////////  DATA DE AGENCIAS  /////////////
+    const { data: dataAgencias, isLoading: dataAgenciasLoading, execute: dataAgenciasExecute } = useService<AgenciaDTO[]>(
+        getAllAgencias,
+        [],
+        []
+    );
+    useEffect(() => {
+        dataAgenciasExecute();
+    }, []);
+    // console.log("DATA AGENCIAS DATA DATA DE DATATABLE BOVEDAS: ", dataAgencias);
+
+    ///////////  DATA USUARIOS  /////////////
+    const { data: dataUser, isLoading: dataUserLoading, execute: dataUserExecute } = useService<userInstitucionDTO[]>(
+        getUserInstitucion,
+        [],
+        []
+    );
+    useEffect(() => {
+        dataUserExecute();
+    }, []);
+    // console.log("DATA USUARIOS DATA DATA DE DATATABLE BOVEDAS: ", dataUser);
+
     /////////// PERMITE CONTROLARLO DESDE EL CODIGO (LIMPIAR, CARGAR DATOS, ETC.) ///////////
     const [form] = Form.useForm();
     /////////// ESCUCHA EN TIEMPO REAL LOS CAMPOS NUMERICOS DEL FORMULARIO ////////////
@@ -28,11 +60,10 @@ const FormBoveda: React.FC<FormBovedaProps> = ({ data, onClose }) => {
 
     /////////// SUBMIT, SE EJECUTA CUANDO EL FORMULARIO ES VALIDO Y EL USUARIO PRESIONA GUARDAR ////////////
     const onFinish = (values: any) => {
-        console.log("Valores enviados al backend:", {
+        const insertBovedaDTO: insertBovedaDTO = {
             ...values,
-            agenciaID: data?.agenciaID || 0 // 0 = nuevo registro | número = actualización
-        });
-        onClose(); // Cierra el modal tras guardar
+        };
+        onSave(values, data?.bovedaID); // Envía los datos modificados junto con el ID de la agencia
     };
 
     /////////// LOGICA DE COLORES Y TRAMOS DE BARRA ////////////
@@ -53,6 +84,9 @@ const FormBoveda: React.FC<FormBovedaProps> = ({ data, onClose }) => {
     /////////// EL TRAMO ROSADO EMPIEZA DONDE TERMINA EL ÓPTIMO (VERDE) Y SE EXTIENE HASTA EL VALOR DEL CUPO INFERIOR ////////////
     // Si el cupo inferior es menor o igual al óptimo, el ancho del rosado será 0%
     const anchoRosado = porcInferior > porcOptimo ? (porcInferior - porcOptimo) : 0;
+
+    // Determinar si estamos en modo edición (cuando viene data)
+    const isEditMode = !!data;
 
     return (
         <Modal
@@ -107,12 +141,22 @@ const FormBoveda: React.FC<FormBovedaProps> = ({ data, onClose }) => {
                                     name="agenciaID"
                                     rules={[{ required: true, message: "Seleccione una agencia" }]}
                                 >
-                                    <Select placeholder="Seleccione..." className="h-10" popupClassName="rounded-lg">
-                                        <Select.Option value={1}>Agencia Matriz Quito</Select.Option>
-                                        <Select.Option value={2}>Agencia El Condado</Select.Option>
-                                        <Select.Option value={3}>Agencia Centro Histórico</Select.Option>
-                                        <Select.Option value={4}>Agencia Riobamba</Select.Option>
-                                        <Select.Option value={5}>Agencia Guayaquil Sur</Select.Option>
+                                    <Select
+                                        placeholder="Seleccione..."
+                                        className="h-10"
+                                        styles={{ popup: { root: { borderRadius: '8px' }}}}
+                                        loading={dataAgenciasLoading}
+                                        disabled={dataAgenciasLoading}
+                                        allowClear
+                                    >
+                                        {
+                                            dataAgencias
+                                                ?.map((agencia: AgenciaDTO) => (
+                                                    <Select.Option key={agencia.agenciaID} value={agencia.agenciaID}>
+                                                        {agencia.nombre}
+                                                    </Select.Option>
+                                                ))
+                                        }
                                     </Select>
                                 </Form.Item>
                             </Col>
@@ -136,7 +180,19 @@ const FormBoveda: React.FC<FormBovedaProps> = ({ data, onClose }) => {
                                 Cupos de Efectivo
                             </h3>
                         </div>
-
+                        {/* INFORMATIVO EN MODO EDITAR */}
+                        {isEditMode && (
+                            <Alert
+                                message={
+                                    <span className="text-xs font-medium text-blue-800">
+                                        Si quiere modificar los valores numéricos, debe realizarlo en el menú llamado <strong>Cupos</strong>.
+                                    </span>
+                                }
+                                type="info"
+                                showIcon
+                                className="rounded-lg border-blue-100 bg-blue-50"
+                            />
+                        )}
                         <Row gutter={[10, 0]}>
                             <Col xs={24} sm={8}>
                                 <Form.Item
@@ -148,6 +204,7 @@ const FormBoveda: React.FC<FormBovedaProps> = ({ data, onClose }) => {
                                         placeholder="$ 0.00"
                                         className="w-full rounded-lg h-10 flex items-center"
                                         min={0}
+                                        disabled={isEditMode}
                                     />
                                 </Form.Item>
                             </Col>
@@ -162,6 +219,7 @@ const FormBoveda: React.FC<FormBovedaProps> = ({ data, onClose }) => {
                                         placeholder="$ 0.00"
                                         className="w-full rounded-lg h-10 flex items-center"
                                         min={0}
+                                        disabled={isEditMode}
                                     />
                                 </Form.Item>
                             </Col>
@@ -176,6 +234,7 @@ const FormBoveda: React.FC<FormBovedaProps> = ({ data, onClose }) => {
                                         placeholder="$ 0.00"
                                         className="w-full rounded-lg h-10 flex items-center"
                                         min={0}
+                                        disabled={isEditMode}
                                     />
                                 </Form.Item>
                             </Col>
@@ -197,10 +256,21 @@ const FormBoveda: React.FC<FormBovedaProps> = ({ data, onClose }) => {
                                     name="responsableID"
                                     rules={[{ required: true, message: "Requerido" }]}
                                 >
-                                    <Select placeholder="Seleccione..." className="h-10" popupClassName="rounded-lg">
-                                        <Select.Option value={1}>Responsable 1</Select.Option>
-                                        <Select.Option value={2}>Responsable 2</Select.Option>
-                                        <Select.Option value={3}>Responsable 3</Select.Option>
+                                    <Select
+                                        placeholder="Seleccione..."
+                                        className="h-10"
+                                        styles={{ popup: { root: { borderRadius: '8px' }}}}
+                                        loading={dataUserLoading}
+                                        disabled={dataUserLoading}
+                                        allowClear
+                                    >
+                                        {dataUser
+                                            ?.map((usuario: userInstitucionDTO) => (
+                                                <Select.Option key={usuario.usuarioID} value={usuario.usuarioID}>
+                                                    {usuario.nombreUsuario}
+                                                </Select.Option>
+                                            ))
+                                        }
                                     </Select>
                                 </Form.Item>
                             </Col>
@@ -211,10 +281,21 @@ const FormBoveda: React.FC<FormBovedaProps> = ({ data, onClose }) => {
                                     name="responsableLiquidezID"
                                     rules={[{ required: true, message: "Requerido" }]}
                                 >
-                                    <Select placeholder="Seleccione..." className="h-10" popupClassName="rounded-lg">
-                                        <Select.Option value={1}>Liquidez 1</Select.Option>
-                                        <Select.Option value={2}>Liquidez 2</Select.Option>
-                                        <Select.Option value={3}>Liquidez 3</Select.Option>
+                                    <Select
+                                        placeholder="Seleccione..."
+                                        className="h-10"
+                                        styles={{ popup: { root: { borderRadius: '8px' }}}}
+                                        loading={dataUserLoading}
+                                        disabled={dataUserLoading}
+                                        allowClear
+                                    >
+                                        {dataUser
+                                            ?.map((usuario: userInstitucionDTO) => (
+                                                <Select.Option key={usuario.usuarioID} value={usuario.usuarioID}>
+                                                    {usuario.nombreUsuario}
+                                                </Select.Option>
+                                            ))
+                                        }
                                     </Select>
                                 </Form.Item>
                             </Col>
@@ -222,7 +303,7 @@ const FormBoveda: React.FC<FormBovedaProps> = ({ data, onClose }) => {
                             <Col xs={24} md={8}>
                                 <Form.Item
                                     label={<span className="text-slate-600 font-medium">Teléfono de Contacto</span>}
-                                    name="telefonoContacto"
+                                    name="contacto"
                                     rules={[{ required: true, message: "Requerido" }]}
                                 >
                                     <Input placeholder="Ej. 09X XXX XXXX" className="rounded-lg h-10" />

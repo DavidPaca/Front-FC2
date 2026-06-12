@@ -15,6 +15,8 @@ const getAllParroquia = async (): Promise<Parroquia[]> => {
 };
 
 const getParroquiaByProvinciaCanton = async (codigoProvincia: string, codigoCanton: string): Promise<ParroquiaDTO[]> => {
+  console.log("codigoProvincia SERVICE: ", codigoProvincia);
+  console.log("codigoCanton SERVICE: ", codigoCanton);
   const response = await axios.get(`${API_URL}/Parroquia/GetParroquiaByProvinciaCanton?codigoProvincia=${codigoProvincia}&codigoCanton=${codigoCanton}`);
   return response.data;
 };
