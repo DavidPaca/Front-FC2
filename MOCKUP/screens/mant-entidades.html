@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <title>Mantenimiento de Entidades Financieras</title>
+  <link rel="stylesheet" href="shared.css">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+</head>
+<body>
+<div class="page">
+  <div class="page-bar">
+    <div>
+      <div class="page-bar-title">Mantenimiento de Entidades Financieras</div>
+      <div class="page-bar-path"><span>Gestión del Backoffice</span><span>›</span><span>Entidades Financieras</span></div>
+    </div>
+  </div>
+  <div class="page-content">
+    <div class="toolbar">
+      <button class="btn btn-secondary" onclick="limpiar()"><i class="fas fa-plus"></i> Nuevo</button>
+      <button class="btn btn-primary" onclick="guardar()"><i class="fas fa-save"></i> Guardar</button>
+      <button class="btn btn-secondary"><i class="fas fa-edit"></i> Modificar</button>
+      <div class="toolbar-sep"></div>
+      <button class="btn btn-danger"><i class="fas fa-trash"></i> Eliminar</button>
+      <div id="toast" class="toast" style="margin-left:auto"></div>
+    </div>
+
+    <div class="card">
+      <div class="card-header">
+        <div class="card-header-icon"><i class="fas fa-university"></i></div>
+        <div>
+          <div class="card-header-title">Datos de la Entidad Financiera</div>
+          <div class="card-header-sub">IFIs, bancos y cooperativas del sistema financiero</div>
+        </div>
+      </div>
+      <div class="card-body">
+        <form id="form" onsubmit="return false">
+
+          <div class="form-section">Identificación</div>
+          <div class="form-grid">
+            <div class="col-8 field">
+              <label>Nombre de la entidad <span class="req">*</span></label>
+              <input type="text" id="entidad" placeholder="Ej. Banco del Pacífico">
+            </div>
+            <div class="col-4 field">
+              <label>RUC <span class="req">*</span></label>
+              <input type="text" id="ruc" placeholder="1790000000001" maxlength="13">
+            </div>
+            <div class="col-12 field">
+              <label>Dirección</label>
+              <input type="text" id="direccion" placeholder="Dirección de la entidad">
+            </div>
+            <div class="col-6 field">
+              <label>Persona de contacto <span class="req">*</span></label>
+              <input type="text" id="contacto" placeholder="Nombres y apellidos">
+            </div>
+          </div>
+
+          <div class="form-section">Cuentas Asociadas</div>
+          <div class="form-grid">
+            <div class="col-6 field">
+              <label>Cuenta corriente N°</label>
+              <input type="text" id="cuenta_corriente" placeholder="N° de cuenta corriente" style="font-family:var(--font-mono)">
+            </div>
+            <div class="col-6 field">
+              <label>Cuenta de ahorros N°</label>
+              <input type="text" id="cuenta_ahorros" placeholder="N° de cuenta de ahorros" style="font-family:var(--font-mono)">
+            </div>
+          </div>
+
+        </form>
+      </div>
+    </div>
+
+    <!-- List of registered entities -->
+    <div class="card">
+      <div class="card-header">
+        <div class="card-header-icon" style="background:oklch(0.60 0.18 240/0.12);color:var(--accent-blue)"><i class="fas fa-list"></i></div>
+        <div><div class="card-header-title">Entidades Registradas</div><div class="card-header-sub">Registro activo en el sistema</div></div>
+      </div>
+      <div class="card-body" style="padding:0">
+        <table style="width:100%;border-collapse:collapse">
+          <thead>
+            <tr style="background:#f8fafc">
+              <th style="padding:10px 16px;text-align:left;font-size:10px;text-transform:uppercase;letter-spacing:0.07em;color:var(--text-muted);border-bottom:1px solid var(--border);font-weight:600">Entidad</th>
+              <th style="padding:10px 16px;text-align:left;font-size:10px;text-transform:uppercase;letter-spacing:0.07em;color:var(--text-muted);border-bottom:1px solid var(--border);font-weight:600">RUC</th>
+              <th style="padding:10px 16px;text-align:left;font-size:10px;text-transform:uppercase;letter-spacing:0.07em;color:var(--text-muted);border-bottom:1px solid var(--border);font-weight:600">Contacto</th>
+              <th style="padding:10px 16px;text-align:center;font-size:10px;text-transform:uppercase;letter-spacing:0.07em;color:var(--text-muted);border-bottom:1px solid var(--border);font-weight:600">Acción</th>
+            </tr>
+          </thead>
+          <tbody id="entidades-body">
+            <tr><td colspan="4" style="padding:20px;text-align:center;color:var(--text-muted);font-size:12px">Sin entidades registradas</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+<script>
+let entidades = [];
+function limpiar(){ document.getElementById('form').reset(); }
+function guardar(){
+  const t=document.getElementById('toast');
+  const nombre=document.getElementById('entidad').value;
+  if(!nombre){
+    t.className='toast toast-err show';t.innerHTML='<i class="fas fa-exclamation-circle"></i> Complete los campos obligatorios.';
+    setTimeout(()=>t.className='toast',3000);return;
+  }
+  entidades.push({nombre,ruc:document.getElementById('ruc').value,contacto:document.getElementById('contacto').value});
+  renderTabla();
+  document.getElementById('form').reset();
+  t.className='toast toast-ok show';t.innerHTML='<i class="fas fa-check-circle"></i> Entidad guardada correctamente.';
+  setTimeout(()=>t.className='toast',3000);
+}
+function eliminar(i){ entidades.splice(i,1); renderTabla(); }
+function renderTabla(){
+  const body=document.getElementById('entidades-body');
+  body.innerHTML='';
+  if(!entidades.length){ body.innerHTML='<tr><td colspan="4" style="padding:20px;text-align:center;color:var(--text-muted);font-size:12px">Sin entidades registradas</td></tr>'; return; }
+  entidades.forEach((e,i)=>{
+    const tr=document.createElement('tr');
+    tr.style.borderBottom='1px solid #f2f4f8';
+    tr.innerHTML=`<td style="padding:10px 16px;font-size:12px;font-weight:500">${e.nombre}</td><td style="padding:10px 16px;font-size:12px;font-family:var(--font-mono)">${e.ruc||'—'}</td><td style="padding:10px 16px;font-size:12px">${e.contacto||'—'}</td><td style="padding:10px 16px;text-align:center"><button class="btn btn-secondary" style="padding:4px 10px;font-size:11px" onclick="cargar(${i})"><i class="fas fa-pen"></i></button> <button class="btn btn-danger" style="padding:4px 10px;font-size:11px" onclick="eliminar(${i})"><i class="fas fa-trash"></i></button></td>`;
+    body.appendChild(tr);
+  });
+}
+function cargar(i){
+  const e=entidades[i];
+  document.getElementById('entidad').value=e.nombre;
+  document.getElementById('ruc').value=e.ruc;
+  document.getElementById('contacto').value=e.contacto;
+}
+</script>
+</body>
+</html>

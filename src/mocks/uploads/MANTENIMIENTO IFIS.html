@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <title>Mantenimiento de Entidades Financieras</title>
+  <style>
+    body {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      height: 100vh;
+      margin: 0;
+      font-family: Arial, sans-serif;
+      background-color: #ecf0f1;
+    }
+    .form-container {
+      background-color: #fff;
+      padding: 40px;
+      border-radius: 8px;
+      box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+      width: 400px;
+    }
+    .form-container h2 {
+      margin-bottom: 20px;
+      color: #2c3e50;
+      text-align: center;
+    }
+    .form-container label {
+      display: block;
+      margin: 10px 0 5px;
+      font-weight: bold;
+    }
+    .form-container input {
+      width: 100%;
+      padding: 10px;
+      margin-bottom: 15px;
+      border: 1px solid #bdc3c7;
+      border-radius: 4px;
+    }
+    .form-container button {
+      width: 100%;
+      padding: 10px;
+      background-color: #2c3e50;
+      color: white;
+      border: none;
+      border-radius: 4px;
+      cursor: pointer;
+    }
+    .form-container button:hover {
+      background-color: #34495e;
+    }
+  </style>
+</head>
+<body>
+  <div class="form-container">
+    <h2>Mantenimiento de Entidades Financieras</h2>
+    <form>
+      <label for="entidad">Entidad:</label>
+      <input type="text" id="entidad" name="entidad" required>
+
+      <label for="ruc">RUC:</label>
+      <input type="text" id="ruc" name="ruc" required>
+
+      <label for="direccion">Dirección:</label>
+      <input type="text" id="direccion" name="direccion" required>
+
+      <label for="contacto">Persona de contacto:</label>
+      <input type="text" id="contacto" name="contacto" required>
+
+      <label for="cuenta_corriente">Cuenta corriente #:</label>
+      <input type="text" id="cuenta_corriente" name="cuenta_corriente" required>
+
+      <label for="cuenta_ahorros">Cuenta ahorros #:</label>
+      <input type="text" id="cuenta_ahorros" name="cuenta_ahorros" required>
+
+      <button type="submit">Guardar Entidad</button>
+    </form>
+  </div>
+</body>
+</html>

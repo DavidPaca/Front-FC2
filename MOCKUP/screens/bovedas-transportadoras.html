@@ -1,0 +1,386 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <title>Bóvedas Transportadoras</title>
+  <link rel="stylesheet" href="shared.css">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+  <style>
+    .cupo-bar-wrap {
+      background: #eef1f6; border-radius: 6px; height: 14px;
+      position: relative; overflow: hidden; margin: 6px 0 2px;
+    }
+    .cupo-bar-fill {
+      position: absolute; left: 0; top: 0; bottom: 0;
+      background: var(--accent); border-radius: 6px;
+      transition: width 0.4s ease;
+    }
+    .cupo-marker {
+      position: absolute; top: -3px; bottom: -3px;
+      width: 2px; background: var(--accent-blue);
+      border-radius: 1px; transition: left 0.4s ease;
+    }
+
+    .etv-table { width: 100%; border-collapse: collapse; }
+    .etv-table th {
+      padding: 9px 14px; text-align: left; font-size: 10px;
+      text-transform: uppercase; letter-spacing: 0.07em;
+      color: var(--text-muted); border-bottom: 1px solid var(--border);
+      font-weight: 600; background: #f8fafc; white-space: nowrap;
+    }
+    .etv-table td {
+      padding: 10px 14px; font-size: 12px;
+      border-bottom: 1px solid #f2f4f8; vertical-align: middle;
+    }
+    .etv-table tr:last-child td { border-bottom: none; }
+    .etv-table tr:hover td { background: #fafbfd; cursor: pointer; }
+
+    .status-dot {
+      width: 7px; height: 7px; border-radius: 50%;
+      display: inline-block; margin-right: 5px;
+    }
+    .dot-active { background: var(--accent); }
+    .dot-inactive { background: #b0bfcf; }
+
+    .stat-card {
+      background: var(--card); border: 1px solid var(--border);
+      border-radius: var(--radius); padding: 14px 16px;
+      display: flex; flex-direction: column; gap: 4px;
+    }
+    .stat-card-label {
+      font-size: 10.5px; font-weight: 600; text-transform: uppercase;
+      letter-spacing: 0.06em; color: var(--text-muted);
+    }
+    .stat-card-value {
+      font-family: var(--font-mono); font-size: 20px;
+      font-weight: 500; color: var(--text); letter-spacing: -0.02em;
+    }
+    .stat-card-sub { font-size: 11px; color: var(--text-muted); }
+  </style>
+</head>
+<body>
+<div class="page">
+
+  <!-- Page bar -->
+  <div class="page-bar">
+    <div>
+      <div class="page-bar-title">Bóvedas Transportadoras</div>
+      <div class="page-bar-path"><span>Mantenimiento</span><span>›</span><span>Creación de Bóvedas Transportadoras</span></div>
+    </div>
+  </div>
+
+  <div class="page-content">
+
+    <!-- Toolbar -->
+    <div class="toolbar">
+      <button class="btn btn-secondary" onclick="nuevaBovedaETV()"><i class="fas fa-plus"></i> Nueva</button>
+      <button class="btn btn-primary" onclick="guardarETV()"><i class="fas fa-save"></i> Guardar</button>
+      <button class="btn btn-secondary"><i class="fas fa-edit"></i> Modificar</button>
+      <div class="toolbar-sep"></div>
+      <button class="btn btn-danger" onclick="eliminarETV()"><i class="fas fa-trash"></i> Eliminar</button>
+      <div id="toast" class="toast" style="margin-left:auto"></div>
+    </div>
+
+    <!-- Stats row -->
+    <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:14px" id="stats-row">
+      <div class="stat-card">
+        <div class="stat-card-label">ETVs Registradas</div>
+        <div class="stat-card-value" id="stat-total">0</div>
+        <div class="stat-card-sub">Total en sistema</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-card-label">ETVs Activas</div>
+        <div class="stat-card-value" id="stat-activas" style="color:var(--accent)">0</div>
+        <div class="stat-card-sub">Operativas hoy</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-card-label">Cupo Máx. Promedio</div>
+        <div class="stat-card-value" id="stat-cupo" style="font-size:16px">—</div>
+        <div class="stat-card-sub">Promedio del cupo superior</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-card-label">Oficinas Cubiertas</div>
+        <div class="stat-card-value" id="stat-oficinas">0</div>
+        <div class="stat-card-sub">Agencias con ETV</div>
+      </div>
+    </div>
+
+    <!-- Form card -->
+    <div class="card">
+      <div class="card-header">
+        <div class="card-header-icon"><i class="fas fa-truck-loading"></i></div>
+        <div>
+          <div class="card-header-title">Datos de la Bóveda Transportadora</div>
+          <div class="card-header-sub">Empresa de transporte de valores (ETV) — configuración de cupos y responsables</div>
+        </div>
+        <div style="margin-left:auto;font-family:var(--font-mono);font-size:11px;color:var(--text-muted)" id="etv-id-display"></div>
+      </div>
+      <div class="card-body">
+        <form id="form" onsubmit="return false">
+
+          <div class="form-section" style="margin-top:0">Identificación</div>
+          <div class="form-grid">
+            <div class="col-6 field">
+              <label>Nombre de la oficina <span class="req">*</span></label>
+              <select id="oficina">
+                <option value="">Seleccione oficina...</option>
+                <option>Cuenca Norte</option><option>Cuenca Sur</option><option>Azogues</option>
+                <option>Gualaceo</option><option>Loja</option><option>Guayaquil</option>
+                <option>Quito Centro</option><option>Quito Norte</option><option>Riobamba</option>
+                <option>Ambato</option><option>Manta</option><option>Portoviejo</option>
+              </select>
+            </div>
+            <div class="col-4 field">
+              <label>Código de bóveda <span class="req">*</span></label>
+              <input type="text" id="codigo" placeholder="Ej. BOVT-001" style="font-family:var(--font-mono)">
+            </div>
+            <div class="col-2 field">
+              <label>Estado</label>
+              <select id="estado_etv">
+                <option value="activo">Activa</option>
+                <option value="inactivo">Inactiva</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="form-section">Cupos de Traslado Autorizados</div>
+          <div class="form-grid">
+            <div class="col-6 field">
+              <label>Cupo superior <span class="req">*</span></label>
+              <input type="number" id="cupo_superior" placeholder="0.00" min="0" step="100" oninput="updateCupoBar()">
+              <span class="field-hint">Límite máximo autorizado por traslado</span>
+            </div>
+            <div class="col-6 field">
+              <label>Cupo inferior <span class="req">*</span></label>
+              <input type="number" id="cupo_inferior" placeholder="0.00" min="0" step="100" oninput="updateCupoBar()">
+              <span class="field-hint">Monto mínimo para activar traslado</span>
+            </div>
+          </div>
+
+          <!-- Visual cupo bar -->
+          <div style="background:#f8fafc;border:1px solid var(--border);border-radius:6px;padding:14px 16px;margin-bottom:16px">
+            <div style="display:flex;justify-content:space-between;font-size:10.5px;color:var(--text-muted);margin-bottom:6px">
+              <span>Cupo inferior</span><span style="color:var(--accent-blue);font-weight:500">Rango autorizado</span><span>Cupo superior</span>
+            </div>
+            <div class="cupo-bar-wrap">
+              <div class="cupo-bar-fill" id="cupo-fill" style="width:0%"></div>
+            </div>
+            <div style="display:flex;justify-content:space-between;font-family:var(--font-mono);font-size:10.5px;color:var(--text-muted);margin-top:3px">
+              <span id="lbl-inf">$0</span>
+              <span id="lbl-sup">$0</span>
+            </div>
+          </div>
+
+          <div class="form-section">Responsables ETV</div>
+          <div class="form-grid">
+            <div class="col-6 field">
+              <label>Responsable institucional <span class="req">*</span></label>
+              <input type="text" id="responsable" placeholder="Nombres y apellidos">
+            </div>
+            <div class="col-6 field">
+              <label>Persona a cargo ETV <span class="req">*</span></label>
+              <input type="text" id="persona_etv" placeholder="Nombres y apellidos del custodio">
+            </div>
+            <div class="col-4 field">
+              <label>Número de contacto <span class="req">*</span></label>
+              <input type="tel" id="contacto" placeholder="09X XXX XXXX">
+            </div>
+            <div class="col-4 field">
+              <label>Frecuencia de traslado</label>
+              <select id="frecuencia">
+                <option value="">Seleccione...</option>
+                <option>Diaria</option>
+                <option>Cada 2 días</option>
+                <option>Semanal</option>
+                <option>Bajo demanda</option>
+              </select>
+            </div>
+            <div class="col-4 field">
+              <label>N° de vehículo blindado</label>
+              <input type="text" id="blindado" placeholder="Ej. BLD-0042" style="font-family:var(--font-mono)">
+            </div>
+          </div>
+
+        </form>
+      </div>
+    </div>
+
+    <!-- Table of ETVs -->
+    <div class="card">
+      <div class="card-header">
+        <div class="card-header-icon" style="background:oklch(0.60 0.18 240/0.12);color:var(--accent-blue)"><i class="fas fa-list"></i></div>
+        <div>
+          <div class="card-header-title">Bóvedas Transportadoras Registradas</div>
+          <div class="card-header-sub" id="etv-count">0 ETVs en el sistema</div>
+        </div>
+      </div>
+      <div style="overflow-x:auto">
+        <table class="etv-table">
+          <thead>
+            <tr>
+              <th>Estado</th>
+              <th>Código</th>
+              <th>Oficina</th>
+              <th>Cupo Sup.</th>
+              <th>Cupo Inf.</th>
+              <th>Responsable ETV</th>
+              <th>Frecuencia</th>
+              <th>Contacto</th>
+              <th style="text-align:center">Acciones</th>
+            </tr>
+          </thead>
+          <tbody id="etv-body">
+            <tr><td colspan="9" style="padding:24px;text-align:center;color:var(--text-muted)">Sin bóvedas transportadoras registradas</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<script>
+let etvs = [];
+let editingIdx = -1;
+
+function fmt(v) {
+  if(!v) return '—';
+  return '$' + Number(v).toLocaleString('es-EC', {minimumFractionDigits:2, maximumFractionDigits:2});
+}
+
+function updateCupoBar() {
+  const sup = +document.getElementById('cupo_superior').value || 0;
+  const inf = +document.getElementById('cupo_inferior').value || 0;
+  document.getElementById('lbl-sup').textContent = fmt(sup);
+  document.getElementById('lbl-inf').textContent = fmt(inf);
+  if(sup > 0) {
+    const pct = Math.min((inf / sup) * 100, 100);
+    document.getElementById('cupo-fill').style.width = pct + '%';
+  } else {
+    document.getElementById('cupo-fill').style.width = '0%';
+  }
+}
+
+function toast(msg, ok=true) {
+  const t = document.getElementById('toast');
+  t.className = `toast ${ok ? 'toast-ok' : 'toast-err'} show`;
+  t.innerHTML = `<i class="fas fa-${ok?'check':'exclamation'}-circle"></i> ${msg}`;
+  setTimeout(() => t.className = 'toast', 3000);
+}
+
+function nuevaBovedaETV() {
+  editingIdx = -1;
+  document.getElementById('form').reset();
+  document.getElementById('etv-id-display').textContent = '';
+  updateCupoBar();
+}
+
+function guardarETV() {
+  const oficina = document.getElementById('oficina').value;
+  const codigo = document.getElementById('codigo').value.trim();
+  const sup = document.getElementById('cupo_superior').value;
+  const inf = document.getElementById('cupo_inferior').value;
+  const resp = document.getElementById('responsable').value.trim();
+  const etv = document.getElementById('persona_etv').value.trim();
+
+  if(!oficina || !codigo || !sup || !resp || !etv) {
+    toast('Complete los campos obligatorios.', false); return;
+  }
+  if(+inf >= +sup) {
+    toast('El cupo inferior debe ser menor al cupo superior.', false); return;
+  }
+
+  const rec = {
+    oficina, codigo, sup: +sup, inf: +inf,
+    responsable: resp, persona_etv: etv,
+    contacto: document.getElementById('contacto').value,
+    frecuencia: document.getElementById('frecuencia').value || '—',
+    blindado: document.getElementById('blindado').value,
+    estado: document.getElementById('estado_etv').value,
+  };
+
+  if(editingIdx >= 0) {
+    etvs[editingIdx] = rec;
+    toast('Bóveda transportadora modificada.');
+  } else {
+    etvs.push(rec);
+    toast('Bóveda transportadora guardada correctamente.');
+  }
+  renderTabla();
+  updateStats();
+  nuevaBovedaETV();
+}
+
+function eliminarETV() {
+  if(editingIdx < 0) { toast('Seleccione una ETV de la tabla.', false); return; }
+  etvs.splice(editingIdx, 1);
+  editingIdx = -1;
+  document.getElementById('etv-id-display').textContent = '';
+  renderTabla();
+  updateStats();
+  toast('Bóveda transportadora eliminada.');
+}
+
+function cargarETV(i) {
+  const r = etvs[i];
+  editingIdx = i;
+  document.getElementById('oficina').value = r.oficina;
+  document.getElementById('codigo').value = r.codigo;
+  document.getElementById('cupo_superior').value = r.sup;
+  document.getElementById('cupo_inferior').value = r.inf;
+  document.getElementById('responsable').value = r.responsable;
+  document.getElementById('persona_etv').value = r.persona_etv;
+  document.getElementById('contacto').value = r.contacto;
+  document.getElementById('frecuencia').value = r.frecuencia !== '—' ? r.frecuencia : '';
+  document.getElementById('blindado').value = r.blindado;
+  document.getElementById('estado_etv').value = r.estado;
+  document.getElementById('etv-id-display').textContent = `ID: ETV-${String(i+1).padStart(4,'0')}`;
+  updateCupoBar();
+  toast('ETV cargada para edición.');
+}
+
+function updateStats() {
+  document.getElementById('stat-total').textContent = etvs.length;
+  document.getElementById('stat-activas').textContent = etvs.filter(e => e.estado === 'activo').length;
+  const oficinas = new Set(etvs.map(e => e.oficina)).size;
+  document.getElementById('stat-oficinas').textContent = oficinas;
+  const avg = etvs.length ? etvs.reduce((a,e) => a + e.sup, 0) / etvs.length : 0;
+  document.getElementById('stat-cupo').textContent = avg ? fmt(avg) : '—';
+  document.getElementById('etv-count').textContent = `${etvs.length} ETV${etvs.length !== 1 ? 's' : ''} en el sistema`;
+}
+
+function renderTabla() {
+  const body = document.getElementById('etv-body');
+  body.innerHTML = '';
+  if(!etvs.length) {
+    body.innerHTML = '<tr><td colspan="9" style="padding:24px;text-align:center;color:var(--text-muted)">Sin bóvedas transportadoras registradas</td></tr>';
+    return;
+  }
+  etvs.forEach((r, i) => {
+    const tr = document.createElement('tr');
+    tr.onclick = () => cargarETV(i);
+    tr.innerHTML = `
+      <td>
+        <span class="status-dot ${r.estado==='activo'?'dot-active':'dot-inactive'}"></span>
+        ${r.estado === 'activo' ? 'Activa' : 'Inactiva'}
+      </td>
+      <td style="font-family:var(--font-mono);font-weight:500">${r.codigo}</td>
+      <td>${r.oficina}</td>
+      <td style="font-family:var(--font-mono)">${fmt(r.sup)}</td>
+      <td style="font-family:var(--font-mono)">${fmt(r.inf)}</td>
+      <td>${r.persona_etv}</td>
+      <td><span class="status-pill pill-ok" style="font-size:10px">${r.frecuencia}</span></td>
+      <td style="font-family:var(--font-mono);font-size:11px">${r.contacto||'—'}</td>
+      <td style="text-align:center;white-space:nowrap">
+        <button class="btn btn-secondary" style="padding:4px 9px;font-size:11px" onclick="event.stopPropagation();cargarETV(${i})"><i class="fas fa-pen"></i></button>
+        <button class="btn btn-danger" style="padding:4px 9px;font-size:11px" onclick="event.stopPropagation();confirmDelETV(${i})"><i class="fas fa-trash"></i></button>
+      </td>
+    `;
+    body.appendChild(tr);
+  });
+}
+
+function confirmDelETV(i) { editingIdx = i; eliminarETV(); }
+</script>
+</body>
+</html>

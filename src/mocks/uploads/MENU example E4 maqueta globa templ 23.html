@@ -1,0 +1,344 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <title>SISTEMA DE TESORERÍA Y CONTROL DE LA LIQUIDEZ</title>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+  <style>
+    body {
+      margin: 0;
+      font-family: Arial, sans-serif;
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+    header {
+      background-color: #2c3e50;
+      color: white;
+      display: flex;
+      align-items: center;
+      padding: 5px 10px;
+    }
+    header img {
+      height: 160px; /* Mantener el tamaño original del logo */
+      margin-right: 20px;
+      object-fit: contain;
+    }
+    header h1 {
+      font-size: 18px;
+      margin: 0;
+    }
+    .main {
+      display: flex;
+      flex: 1;
+      position: relative; /* Necesario para posicionar el botón flotante */
+    }
+    .sidebar {
+      width: 280px;
+      background-color: #2c3e50;
+      color: #ecf0f1;
+      padding: 20px;
+      overflow-y: auto;
+      
+      /* --- Inicio de cambios para ocultar/mostrar el menú --- */
+      position: absolute; /* Posiciona la barra lateral absolutamente */
+      height: 100%; /* Ocupa toda la altura del main */
+      left: 0;
+      transform: translateX(-100%); /* Inicia oculta fuera de la vista */
+      transition: transform 0.3s ease-in-out; /* Transición suave */
+      z-index: 999; /* Por debajo del header pero por encima del contenido principal */
+    }
+    .sidebar.open {
+      transform: translateX(0); /* Muestra la barra lateral */
+    }
+
+    .toggle-button {
+      display: flex; /* Cambiado a flex para centrar el icono */
+      align-items: center;
+      justify-content: center;
+      position: fixed; /* Posición fija en la pantalla */
+      top: 10px; /* Ajusta la posición vertical */
+      left: 10px; /* Ajusta la posición horizontal */
+      background-color: #1abc9c; /* Color verde para el botón */
+      color: white;
+      border: none;
+      border-radius: 50%; /* Botón redondo */
+      width: 45px; /* Tamaño del botón */
+      height: 45px;
+      font-size: 1.5em; /* Tamaño del icono */
+      cursor: pointer;
+      box-shadow: 0 4px 8px rgba(0,0,0,0.2); /* Sombra para el efecto flotante */
+      z-index: 1001; /* Siempre por encima del sidebar y contenido */
+      transition: left 0.3s ease-in-out, background-color 0.2s ease; /* Transición para movimiento y color */
+    }
+
+    .toggle-button:hover {
+      background-color: #16a085; /* Color al pasar el mouse */
+    }
+
+    .toggle-button.sidebar-open {
+      left: 290px; /* Se mueve a la derecha del sidebar abierto (280px de ancho + 10px de margen) */
+    }
+    /* --- Fin de cambios para ocultar/mostrar el menú --- */
+
+    .toggle-button {
+      /* display: none;  Esta línea ya no es necesaria y causaría conflicto */
+    }
+    .menu-group {
+      margin-bottom: 10px;
+    }
+    .menu-title {
+      font-weight: bold;
+      font-size: 16px;
+      margin-top: 10px;
+      cursor: pointer;
+      display: flex; /* Añadido para el ícono de flecha */
+      align-items: center; /* Añadido para el ícono de flecha */
+    }
+    .menu-title i {
+      margin-right: 8px;
+    }
+    .main-title {
+      font-size: 18px;
+      margin-top: 20px;
+      margin-bottom: 10px;
+      font-weight: bold;
+      padding: 5px 10px;
+      border-radius: 4px;
+      background-color: #34495e;
+    }
+    .submenu {
+      list-style: none;
+      padding-left: 20px;
+      display: none;
+      transition: all 0.3s ease;
+    }
+    .submenu li {
+      margin: 4px 0;
+      cursor: pointer;
+      display: flex; /* Añadido para el ícono de flecha en sub-submenú */
+      align-items: center; /* Añadido para el ícono de flecha en sub-submenú */
+    }
+    .submenu li:hover {
+      text-decoration: underline;
+    }
+    .content {
+      flex: 1;
+      padding: 20px;
+      background-color: #ecf0f1;
+    }
+    
+    /* --- Overlay para cuando el menú está abierto (opcional, para dispositivos móviles o como toque visual) --- */
+    .overlay {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background-color: rgba(0, 0, 0, 0.5); /* Semi-transparente negro */
+      z-index: 998; /* Detrás del sidebar, delante del contenido */
+      display: none; /* Oculto por defecto */
+    }
+    .overlay.active {
+      display: block;
+    }
+
+    /* --- Ícono de flecha para el submenú --- */
+    .menu-title .arrow, .submenu li .arrow {
+      margin-left: auto; /* Empuja la flecha a la derecha */
+      transition: transform 0.3s ease;
+    }
+    .menu-title.open .arrow, .submenu li.open .arrow {
+      transform: rotate(90deg); /* Rota la flecha cuando el menú está abierto */
+    }
+
+  </style>
+  <script>
+    let openMenu = null; // Para menús de primer nivel
+    let openSubSubmenu = null; // Para menús de segundo nivel (sub-submenús)
+
+    function toggleSubmenu(id, isSubSubmenu = false) {
+      const submenu = document.getElementById(id);
+      const parentMenuTitle = submenu ? (isSubSubmenu ? submenu.previousElementSibling : submenu.parentNode.querySelector(`.menu-title[onclick*="${id}"]`)) : null;
+
+      if (isSubSubmenu) {
+        // Cierra cualquier otro sub-submenú abierto en el mismo nivel
+        if (openSubSubmenu && openSubSubmenu !== id) {
+          document.getElementById(openSubSubmenu).style.display = 'none';
+          if (document.getElementById(openSubSubmenu).previousElementSibling) {
+            document.getElementById(openSubSubmenu).previousElementSibling.classList.remove('open');
+          }
+        }
+        if (submenu.style.display === 'block') {
+          submenu.style.display = 'none';
+          if (parentMenuTitle) parentMenuTitle.classList.remove('open');
+          openSubSubmenu = null;
+        } else {
+          submenu.style.display = 'block';
+          if (parentMenuTitle) parentMenuTitle.classList.add('open');
+          openSubSubmenu = id;
+        }
+      } else {
+        // Cierra cualquier otro menú de primer nivel abierto
+        if (openMenu && openMenu !== id) {
+          document.getElementById(openMenu).style.display = 'none';
+          // También oculta cualquier sub-submenú que estuviera abierto en el menú anterior
+          const oldOpenSubSubmenu = document.getElementById(openMenu).querySelector('.submenu[style*="block"]');
+          if (oldOpenSubSubmenu) {
+            oldOpenSubSubmenu.style.display = 'none';
+            if (oldOpenSubSubmenu.previousElementSibling) {
+              oldOpenSubSubmenu.previousElementSibling.classList.remove('open');
+            }
+          }
+          if (document.getElementById(openMenu).previousElementSibling) {
+            document.getElementById(openMenu).previousElementSibling.classList.remove('open');
+          }
+        }
+        if (submenu.style.display === 'block') {
+          submenu.style.display = 'none';
+          if (parentMenuTitle) parentMenuTitle.classList.remove('open');
+          openMenu = null;
+        } else {
+          submenu.style.display = 'block';
+          if (parentMenuTitle) parentMenuTitle.classList.add('open');
+          openMenu = id;
+        }
+        openSubSubmenu = null; // Reiniciar sub-submenú cuando se abre un menú de primer nivel
+      }
+    }
+
+    // Nueva función para alternar la visibilidad del sidebar
+    function toggleSidebar() {
+      const sidebar = document.getElementById('sidebar');
+      const toggleBtn = document.getElementById('sidebar-toggle-btn');
+      const overlay = document.getElementById('overlay');
+
+      sidebar.classList.toggle('open'); // Alternar la clase 'open'
+      toggleBtn.classList.toggle('sidebar-open'); // Mover el botón
+      overlay.classList.toggle('active'); // Activar/desactivar el overlay
+    }
+
+    // Al cargar la página, asegurar que el sidebar esté oculto inicialmente
+    document.addEventListener('DOMContentLoaded', () => {
+        document.getElementById('sidebar').classList.remove('open');
+        document.getElementById('sidebar-toggle-btn').classList.remove('sidebar-open');
+        document.getElementById('overlay').classList.remove('active');
+        
+        // Cargar contenido inicial
+        const contentArea = document.querySelector('.content');
+        contentArea.innerHTML = `<h2>Bienvenido al Sistema de Tesorería y Control de la Liquidez</h2><p>Presione el MENU para comenzar.</p>`;
+    });
+  </script>
+</head>
+<body>
+  <header>
+    <img src="LOGOTIPO TESORERIA JA ADJ.png" alt="Logo .23 DE JULIO">
+    <h1>SISTEMA DE TESORERÍA Y CONTROL DE LA LIQUIDEZ</h1>
+  </header>
+
+  <button class="toggle-button" id="sidebar-toggle-btn" onclick="toggleSidebar()">
+    <i class="fas fa-bars"></i>
+  </button>
+
+  <div class="main">
+    <div class="sidebar" id="sidebar">
+      <div class="main-title">Módulo de flujo de caja</div>
+      <div class="menu-group">
+        <div class="menu-title" onclick="toggleSubmenu('submenu-a')"><i class="fas fa-cogs"></i>a. Mantenimiento <i class="fas fa-chevron-right arrow"></i></div>
+        <ul class="submenu" id="submenu-a">
+          <li>a.1. Creación de agencia</li>
+          <li>a.2. Creación de bóvedas</li>
+          <li>a.3. Creación de cajas</li>
+          <li>a.4. Creación de usuarios</li>
+          <li>a.5. Creación de bóvedas transportadoras</li>
+          <li>a.6. Administración de feriados</li>
+        </ul>
+      </div>
+      <div class="menu-group">
+        <div class="menu-title" onclick="toggleSubmenu('submenu-b')"><i class="fas fa-database"></i>b. Gestión del backoffice <i class="fas fa-chevron-right arrow"></i></div>
+        <ul class="submenu" id="submenu-b">
+          <li>b.1. Mantenimiento de entidades financieras</li>
+          <li>b.2. Mantenimiento de cuentas</li>
+          <li>b.3. Mantenimiento de transportadoras</li>
+          <li>b.4. Mantenimiento de tripulantes</li>
+        </ul>
+      </div>
+      <div class="menu-group">
+        <div class="menu-title" onclick="toggleSubmenu('submenu-c')"><i class="fas fa-shield-alt"></i>c. Gestión de riesgo <i class="fas fa-chevron-right arrow"></i></div>
+        <ul class="submenu" id="submenu-c">
+          <li>c.1. Mantenimiento de cupos de oficinas</li>
+          <li>c.2. Mantenimiento de cupos de cajas</li>
+        </ul>
+      </div>
+      <div class="menu-group">
+        <div class="menu-title" onclick="toggleSubmenu('submenu-d')"><i class="fas fa-exchange-alt"></i>d. Gestión del front-office <i class="fas fa-chevron-right arrow"></i></div>
+        <ul class="submenu" id="submenu-d">
+          <li onclick="toggleSubmenu('submenu-d1', true)">d.1. Carga y procesamiento Entradas <i class="fas fa-chevron-right arrow"></i></li>
+          <ul class="submenu" id="submenu-d1">
+            <li>d.1.1. Proyección de depósitos ahorro</li>
+            <li>d.1.2. Proyección de depósitos a plazo</li>
+            <li>d.1.3. Proyección incrementos aportes de capital</li>
+            <li>d.1.4. Proyección otros ingresos de fondos</li>
+          </ul>
+          <li onclick="toggleSubmenu('submenu-d2', true)">d.2. Carga y procesamiento Salidas <i class="fas fa-chevron-right arrow"></i></li>
+          <ul class="submenu" id="submenu-d2">
+            <li>d.2.1. Proyección desembolsos de crédito</li>
+            <li>d.2.2. Compras activos</li>
+            <li>d.2.3. Proyección salidas depósitos ahorro</li>
+            <li>d.2.4. Proyección salidas depósitos a plazo</li>
+            <li>d.2.5. Cancelación cuentas por pagar</li>
+            <li>d.2.6. Pagos otros pasivos</li>
+            <li>d.2.7. Pagos otras partidas de ajuste</li>
+            <li>d.2.8. Pagos gastos operativos</li>
+            <li>d.2.9. Pagos impuestos</li>
+            <li>d.2.10. Fondo de liquidez</li>
+            <li>d.2.11. Otras partidas de ajuste</li>
+          </ul>
+          <li onclick="toggleSubmenu('submenu-d3', true)">d.3. Otros <i class="fas fa-chevron-right arrow"></i></li>
+          <ul class="submenu" id="submenu-d3">
+            <li>d.3.1. Incremento de inversiones</li>
+            <li>d.3.2. Incremento de financiamiento</li>
+          </ul>
+        </ul>
+      </div>
+      <div class="menu-group">
+        <div class="menu-title" onclick="toggleSubmenu('submenu-e')"><i class="fas fa-chart-line"></i>e. Reportes <i class="fas fa-chevron-right arrow"></i></div>
+        <ul class="submenu" id="submenu-e">
+          <li>e.1. Flujo de caja operativo</li>
+          <li>e.2. Dashboard de agencias</li>
+          <li>e.3. Dashboard de cupos</li>
+        </ul>
+      </div>
+
+      <div class="main-title" style="background-color: #3e556c;"><i class="fas fa-university"></i> Control de liquidez en Agencias</div>
+      <div class="menu-group">
+        <div class="menu-title" onclick="toggleSubmenu('submenu-liq-a')"><i class="fas fa-water"></i> a. Evolución de la liquidez <i class="fas fa-chevron-right arrow"></i></div>
+        <ul class="submenu" id="submenu-liq-a">
+          </ul>
+      </div>
+      <div class="menu-group">
+        <div class="menu-title" onclick="toggleSubmenu('submenu-liq-b')"><i class="fas fa-wave-square"></i> b. Volatilidad de agencias <i class="fas fa-chevron-right arrow"></i></div>
+        <ul class="submenu" id="submenu-liq-b">
+          </ul>
+      </div>
+      <div class="menu-group">
+        <div class="menu-title" onclick="toggleSubmenu('submenu-liq-c')"><i class="fas fa-tachometer-alt"></i> c. Gestión de cupos de agencias <i class="fas fa-chevron-right arrow"></i></div>
+        <ul class="submenu" id="submenu-liq-c">
+          </ul>
+      </div>
+      <div class="menu-group">
+        <div class="menu-title" onclick="toggleSubmenu('submenu-liq-d')"><i class="fas fa-building"></i> d. Control de agencias <i class="fas fa-chevron-right arrow"></i></div>
+        <ul class="submenu" id="submenu-liq-d">
+          </ul>
+      </div>
+    </div>
+    <div class="content">
+      <h2>Bienvenido al Sistema de Tesorería y Control de la Liquidez</h2>
+      <p>Seleccione una opción del menú para comenzar.</p>
+    </div>
+  </div>
+
+  <div class="overlay" id="overlay" onclick="toggleSidebar()"></div>
+
+</body>
+</html>

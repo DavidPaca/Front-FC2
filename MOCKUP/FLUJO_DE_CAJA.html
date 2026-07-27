@@ -1,0 +1,1400 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Sistema de Tesorería y Control de Liquidez</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@300;400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --sidebar-w: 260px;
+      --sidebar-collapsed: 56px;
+      --bg-sidebar: #0d1520;
+      --bg-sidebar-hover: #162030;
+      --bg-header: #0a1118;
+      --bg-content: #eef1f6;
+      --bg-card: #ffffff;
+      --accent: oklch(0.62 0.17 162);
+      --accent-dim: oklch(0.62 0.17 162 / 0.15);
+      --accent-blue: oklch(0.60 0.18 240);
+      --accent-amber: oklch(0.72 0.15 75);
+      --text-primary: #1a2535;
+      --text-sidebar: #c8d4e3;
+      --text-sidebar-dim: #5a7090;
+      --text-muted: #6b7e94;
+      --border: rgba(255,255,255,0.06);
+      --border-content: #dde3ed;
+      --shadow-card: 0 1px 3px rgba(0,0,0,0.07), 0 4px 16px rgba(0,0,0,0.05);
+      --radius: 8px;
+      --font: 'IBM Plex Sans', sans-serif;
+      --font-mono: 'IBM Plex Mono', monospace;
+      --transition: 0.22s cubic-bezier(0.4,0,0.2,1);
+    }
+
+    html, body { height: 100%; overflow: hidden; }
+
+    body {
+      font-family: var(--font);
+      background: var(--bg-content);
+      color: var(--text-primary);
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* ─── HEADER ─────────────────────────────────── */
+    header {
+      height: 52px;
+      background: var(--bg-header);
+      display: flex;
+      align-items: center;
+      padding: 0 16px 0 0;
+      gap: 0;
+      border-bottom: 1px solid rgba(255,255,255,0.04);
+      flex-shrink: 0;
+      position: relative;
+      z-index: 100;
+    }
+
+    .header-brand {
+      width: var(--sidebar-w);
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 0 16px;
+      flex-shrink: 0;
+      transition: width var(--transition);
+      overflow: hidden;
+    }
+
+    body.collapsed .header-brand { width: var(--sidebar-collapsed); }
+
+    .brand-icon {
+      width: 28px;
+      height: 28px;
+      background: var(--accent);
+      border-radius: 6px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      font-size: 13px;
+      color: white;
+    }
+
+    .brand-text {
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      white-space: nowrap;
+      transition: opacity var(--transition), width var(--transition);
+    }
+
+    body.collapsed .brand-text { opacity: 0; width: 0; }
+
+    .brand-text span:first-child {
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--accent);
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+    }
+
+    .brand-text span:last-child {
+      font-size: 10px;
+      color: var(--text-sidebar-dim);
+      letter-spacing: 0.03em;
+    }
+
+    .header-sep {
+      width: 1px;
+      height: 28px;
+      background: var(--border);
+      flex-shrink: 0;
+    }
+
+    .header-title {
+      flex: 1;
+      padding: 0 16px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .header-title h1 {
+      font-size: 13px;
+      font-weight: 500;
+      color: #8fa8c4;
+      letter-spacing: 0.02em;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    #breadcrumb-current {
+      font-size: 13px;
+      font-weight: 500;
+      color: #c8d4e3;
+    }
+
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .header-badge {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      padding: 3px 8px;
+      border-radius: 4px;
+      background: rgba(255,255,255,0.05);
+      color: var(--text-sidebar-dim);
+      border: 1px solid var(--border);
+      letter-spacing: 0.03em;
+    }
+
+    .header-badge.live {
+      background: oklch(0.62 0.17 162 / 0.12);
+      color: var(--accent);
+      border-color: oklch(0.62 0.17 162 / 0.3);
+    }
+
+    .header-badge.live::before {
+      content: '';
+      display: inline-block;
+      width: 5px;
+      height: 5px;
+      border-radius: 50%;
+      background: var(--accent);
+      margin-right: 5px;
+      animation: pulse 2s infinite;
+    }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.3; }
+    }
+
+    .avatar {
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, #2a4a6b, #1a6b5a);
+      border: 1.5px solid rgba(255,255,255,0.1);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 11px;
+      font-weight: 600;
+      color: #a0c4d0;
+      cursor: pointer;
+    }
+
+    /* ─── LAYOUT ─────────────────────────────────── */
+    .layout {
+      display: flex;
+      flex: 1;
+      overflow: hidden;
+    }
+
+    /* ─── SIDEBAR ────────────────────────────────── */
+    .sidebar {
+      width: var(--sidebar-w);
+      background: var(--bg-sidebar);
+      display: flex;
+      flex-direction: column;
+      flex-shrink: 0;
+      transition: width var(--transition);
+      overflow: hidden;
+      border-right: 1px solid rgba(255,255,255,0.04);
+    }
+
+    body.collapsed .sidebar { width: var(--sidebar-collapsed); }
+
+    .sidebar-toggle {
+      height: 44px;
+      display: flex;
+      align-items: center;
+      padding: 0 16px;
+      cursor: pointer;
+      border-bottom: 1px solid var(--border);
+      flex-shrink: 0;
+      user-select: none;
+    }
+
+    .toggle-icon {
+      width: 24px;
+      height: 24px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--text-sidebar-dim);
+      font-size: 13px;
+      transition: color var(--transition);
+    }
+
+    .sidebar-toggle:hover .toggle-icon { color: var(--text-sidebar); }
+
+    .sidebar-scroll {
+      flex: 1;
+      overflow-y: auto;
+      overflow-x: hidden;
+      padding: 8px 0 16px;
+    }
+
+    .sidebar-scroll::-webkit-scrollbar { width: 3px; }
+    .sidebar-scroll::-webkit-scrollbar-track { background: transparent; }
+    .sidebar-scroll::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.08); border-radius: 2px; }
+
+    .nav-module {
+      margin-bottom: 4px;
+    }
+
+    .nav-module-label {
+      display: flex;
+      align-items: center;
+      height: 32px;
+      padding: 0 16px;
+      gap: 8px;
+      overflow: hidden;
+      white-space: nowrap;
+    }
+
+    .nav-module-label .module-line {
+      height: 1px;
+      flex: 1;
+      background: var(--border);
+    }
+
+    .nav-module-label span {
+      font-size: 9.5px;
+      font-weight: 600;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--text-sidebar-dim);
+      white-space: nowrap;
+      transition: opacity var(--transition);
+    }
+
+    body.collapsed .nav-module-label span { opacity: 0; }
+    body.collapsed .nav-module-label .module-line { display: none; }
+
+    .nav-item {
+      position: relative;
+    }
+
+    .nav-item-header {
+      display: flex;
+      align-items: center;
+      height: 38px;
+      padding: 0 16px;
+      cursor: pointer;
+      gap: 10px;
+      transition: background var(--transition);
+      white-space: nowrap;
+      overflow: hidden;
+    }
+
+    .nav-item-header:hover { background: var(--bg-sidebar-hover); }
+
+    .nav-item-header.active {
+      background: var(--accent-dim);
+    }
+
+    .nav-item-header.active .nav-icon { color: var(--accent); }
+    .nav-item-header.active .nav-label { color: #e8f0f8; }
+
+    .nav-icon {
+      width: 24px;
+      height: 24px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      font-size: 12px;
+      color: var(--text-sidebar-dim);
+      transition: color var(--transition);
+    }
+
+    .nav-item-header:hover .nav-icon { color: var(--text-sidebar); }
+
+    .nav-label {
+      flex: 1;
+      font-size: 12.5px;
+      font-weight: 400;
+      color: var(--text-sidebar);
+      transition: opacity var(--transition);
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    body.collapsed .nav-label { opacity: 0; }
+
+    .nav-arrow {
+      font-size: 9px;
+      color: var(--text-sidebar-dim);
+      transition: transform var(--transition), opacity var(--transition);
+      flex-shrink: 0;
+    }
+
+    body.collapsed .nav-arrow { opacity: 0; }
+    .nav-item-header.open .nav-arrow { transform: rotate(90deg); }
+
+    /* Active indicator bar */
+    .nav-item-header.active::before {
+      content: '';
+      position: absolute;
+      left: 0;
+      top: 50%;
+      transform: translateY(-50%);
+      width: 2px;
+      height: 20px;
+      background: var(--accent);
+      border-radius: 0 2px 2px 0;
+    }
+
+    .nav-submenu {
+      display: none;
+      background: rgba(0,0,0,0.15);
+      border-top: 1px solid var(--border);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .nav-submenu.open { display: block; }
+
+    body.collapsed .nav-submenu { display: none !important; }
+
+    .nav-sub-item {
+      display: flex;
+      align-items: center;
+      height: 34px;
+      padding: 0 16px 0 50px;
+      cursor: pointer;
+      gap: 8px;
+      white-space: nowrap;
+      overflow: hidden;
+      transition: background var(--transition);
+    }
+
+    .nav-sub-item:hover { background: rgba(255,255,255,0.03); }
+
+    .nav-sub-item.active {
+      background: var(--accent-dim);
+    }
+
+    .nav-sub-item.active .sub-dot { background: var(--accent); }
+    .nav-sub-item.active .sub-label { color: #c8e8e0; }
+
+    .sub-dot {
+      width: 4px;
+      height: 4px;
+      border-radius: 50%;
+      background: #3a5070;
+      flex-shrink: 0;
+      transition: background var(--transition);
+    }
+
+    .nav-sub-item:hover .sub-dot { background: #6a90b0; }
+
+    .sub-label {
+      font-size: 11.5px;
+      color: #7090b0;
+      transition: color var(--transition);
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .nav-sub-item:hover .sub-label { color: var(--text-sidebar); }
+
+    /* Sub-sub items */
+    .nav-subsub {
+      display: none;
+      background: rgba(0,0,0,0.1);
+    }
+
+    .nav-subsub.open { display: block; }
+
+    .nav-subsub-item {
+      display: flex;
+      align-items: center;
+      height: 30px;
+      padding: 0 16px 0 66px;
+      cursor: pointer;
+      transition: background var(--transition);
+    }
+
+    .nav-subsub-item:hover { background: rgba(255,255,255,0.02); }
+
+    .nav-subsub-item span {
+      font-size: 11px;
+      color: #506070;
+      transition: color var(--transition);
+    }
+
+    .nav-subsub-item:hover span { color: #90b0c8; }
+    .nav-subsub-item.active span { color: var(--accent); }
+
+    /* ─── CONTENT AREA ───────────────────────────── */
+    .content {
+      flex: 1;
+      overflow-y: auto;
+      padding: 24px 28px;
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+
+    .content::-webkit-scrollbar { width: 5px; }
+    .content::-webkit-scrollbar-track { background: transparent; }
+    .content::-webkit-scrollbar-thumb { background: #d0d8e4; border-radius: 3px; }
+
+    /* ─── DASHBOARD ──────────────────────────────── */
+    .page-header {
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+    }
+
+    .page-title {
+      font-size: 20px;
+      font-weight: 600;
+      color: var(--text-primary);
+      letter-spacing: -0.02em;
+    }
+
+    .page-sub {
+      font-size: 12px;
+      color: var(--text-muted);
+      margin-top: 3px;
+    }
+
+    .page-date {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--text-muted);
+      text-align: right;
+    }
+
+    /* KPI Grid */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 14px;
+    }
+
+    .kpi-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border-content);
+      border-radius: var(--radius);
+      padding: 16px 18px;
+      box-shadow: var(--shadow-card);
+      position: relative;
+      overflow: hidden;
+    }
+
+    .kpi-card::after {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 2px;
+      border-radius: var(--radius) var(--radius) 0 0;
+    }
+
+    .kpi-card.green::after { background: var(--accent); }
+    .kpi-card.blue::after { background: var(--accent-blue); }
+    .kpi-card.amber::after { background: var(--accent-amber); }
+    .kpi-card.red::after { background: oklch(0.60 0.18 15); }
+
+    .kpi-label {
+      font-size: 10.5px;
+      font-weight: 500;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      margin-bottom: 8px;
+    }
+
+    .kpi-value {
+      font-family: var(--font-mono);
+      font-size: 22px;
+      font-weight: 500;
+      color: var(--text-primary);
+      letter-spacing: -0.02em;
+      line-height: 1;
+      margin-bottom: 8px;
+    }
+
+    .kpi-value span.unit {
+      font-size: 12px;
+      color: var(--text-muted);
+      margin-left: 2px;
+    }
+
+    .kpi-change {
+      font-size: 11px;
+      font-weight: 500;
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .kpi-change.up { color: var(--accent); }
+    .kpi-change.down { color: oklch(0.60 0.18 15); }
+    .kpi-change.neutral { color: var(--text-muted); }
+
+    /* Content grid */
+    .content-grid {
+      display: grid;
+      grid-template-columns: 1fr 340px;
+      gap: 14px;
+    }
+
+    .panel {
+      background: var(--bg-card);
+      border: 1px solid var(--border-content);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow-card);
+      overflow: hidden;
+    }
+
+    .panel-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 14px 18px;
+      border-bottom: 1px solid var(--border-content);
+    }
+
+    .panel-title {
+      font-size: 12.5px;
+      font-weight: 600;
+      color: var(--text-primary);
+      letter-spacing: 0.01em;
+    }
+
+    .panel-action {
+      font-size: 11px;
+      color: var(--accent);
+      cursor: pointer;
+      text-decoration: none;
+      font-weight: 500;
+    }
+
+    .panel-body { padding: 16px 18px; }
+
+    /* Chart bars */
+    .chart-wrap {
+      height: 160px;
+      display: flex;
+      align-items: flex-end;
+      gap: 8px;
+      padding-bottom: 24px;
+      position: relative;
+    }
+
+    .chart-wrap::after {
+      content: '';
+      position: absolute;
+      bottom: 24px;
+      left: 0;
+      right: 0;
+      height: 1px;
+      background: var(--border-content);
+    }
+
+    .chart-bar-group {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 3px;
+      height: 100%;
+      justify-content: flex-end;
+    }
+
+    .chart-bars {
+      display: flex;
+      gap: 3px;
+      align-items: flex-end;
+      height: calc(100% - 20px);
+    }
+
+    .chart-bar {
+      width: 12px;
+      border-radius: 3px 3px 0 0;
+      transition: opacity 0.2s;
+    }
+
+    .chart-bar:hover { opacity: 0.75; }
+
+    .bar-in { background: var(--accent); }
+    .bar-out { background: oklch(0.60 0.18 15 / 0.7); }
+
+    .chart-label {
+      font-family: var(--font-mono);
+      font-size: 9.5px;
+      color: var(--text-muted);
+    }
+
+    /* Quick access list */
+    .quick-list { display: flex; flex-direction: column; }
+
+    .quick-item {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 11px 0;
+      border-bottom: 1px solid var(--border-content);
+      cursor: pointer;
+      transition: background var(--transition);
+    }
+
+    .quick-item:last-child { border-bottom: none; }
+
+    .quick-item:hover { background: #f8fafc; margin: 0 -18px; padding: 11px 18px; }
+
+    .quick-icon {
+      width: 30px;
+      height: 30px;
+      border-radius: 6px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 12px;
+      flex-shrink: 0;
+    }
+
+    .quick-icon.green { background: oklch(0.62 0.17 162 / 0.1); color: var(--accent); }
+    .quick-icon.blue { background: oklch(0.60 0.18 240 / 0.1); color: var(--accent-blue); }
+    .quick-icon.amber { background: oklch(0.72 0.15 75 / 0.1); color: var(--accent-amber); }
+
+    .quick-info { flex: 1; }
+    .quick-title { font-size: 12px; font-weight: 500; color: var(--text-primary); }
+    .quick-sub { font-size: 10.5px; color: var(--text-muted); margin-top: 1px; }
+
+    .quick-arrow {
+      font-size: 10px;
+      color: var(--border-content);
+    }
+
+    /* Status table */
+    .status-table { width: 100%; border-collapse: collapse; }
+
+    .status-table th {
+      font-size: 10px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.07em;
+      color: var(--text-muted);
+      padding: 0 8px 10px;
+      text-align: left;
+      border-bottom: 1px solid var(--border-content);
+    }
+
+    .status-table th:last-child { text-align: right; }
+
+    .status-table td {
+      font-size: 12px;
+      color: var(--text-primary);
+      padding: 10px 8px;
+      border-bottom: 1px solid #f2f4f8;
+      vertical-align: middle;
+    }
+
+    .status-table tr:last-child td { border-bottom: none; }
+
+    .status-table td:last-child { text-align: right; }
+
+    .status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      font-size: 10.5px;
+      font-weight: 500;
+      padding: 2px 8px;
+      border-radius: 20px;
+    }
+
+    .pill-ok { background: oklch(0.62 0.17 162 / 0.1); color: oklch(0.45 0.14 162); }
+    .pill-warn { background: oklch(0.72 0.15 75 / 0.12); color: oklch(0.50 0.13 75); }
+    .pill-alert { background: oklch(0.60 0.18 15 / 0.1); color: oklch(0.45 0.15 15); }
+
+    .mono { font-family: var(--font-mono); font-size: 11.5px; }
+
+    /* Tooltip for collapsed sidebar */
+    body.collapsed .nav-item { position: relative; }
+
+    /* Bottom sidebar user info */
+    .sidebar-footer {
+      border-top: 1px solid var(--border);
+      padding: 12px 16px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-shrink: 0;
+      overflow: hidden;
+      white-space: nowrap;
+    }
+
+    .sf-avatar {
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, #1a3a5a, #0a4a3a);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 11px;
+      font-weight: 600;
+      color: #8accc0;
+      flex-shrink: 0;
+    }
+
+    .sf-info { overflow: hidden; transition: opacity var(--transition); }
+    body.collapsed .sf-info { opacity: 0; }
+
+    .sf-name { font-size: 12px; font-weight: 500; color: var(--text-sidebar); }
+    .sf-role { font-size: 10px; color: var(--text-sidebar-dim); }
+
+    /* Empty content state */
+    .empty-state {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      height: 100%;
+      gap: 12px;
+      color: var(--text-muted);
+    }
+
+    .empty-icon {
+      width: 56px;
+      height: 56px;
+      border-radius: 12px;
+      background: #f0f4f8;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 22px;
+      color: #b0c0d0;
+    }
+
+    .empty-state h3 { font-size: 15px; font-weight: 500; color: #5a7090; }
+    .empty-state p { font-size: 12px; text-align: center; max-width: 280px; line-height: 1.6; }
+
+    /* Animate in */
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .kpi-card { animation: fadeUp 0.35s ease both; }
+    .kpi-card:nth-child(1) { animation-delay: 0.05s; }
+    .kpi-card:nth-child(2) { animation-delay: 0.10s; }
+    .kpi-card:nth-child(3) { animation-delay: 0.15s; }
+    .kpi-card:nth-child(4) { animation-delay: 0.20s; }
+    .panel { animation: fadeUp 0.35s ease 0.2s both; }
+  </style>
+</head>
+<body>
+
+  <!-- HEADER -->
+  <header>
+    <div class="header-brand">
+      <div class="brand-icon"><i class="fas fa-chart-line"></i></div>
+      <div class="brand-text">
+        <span>Tesorería</span>
+        <span>Sistema de Control</span>
+      </div>
+    </div>
+    <div class="header-sep"></div>
+    <div class="header-title">
+      <span class="header-title" style="padding:0">
+        <span style="color:#3a5878;font-size:13px">Sistema de Tesorería</span>
+        <span style="color:#3a5878;margin:0 6px;font-size:11px">›</span>
+        <span id="breadcrumb-current" style="font-size:13px;color:#8fa8c4">Dashboard</span>
+      </span>
+    </div>
+    <div class="header-actions">
+      <span class="header-badge live">EN VIVO</span>
+      <span class="header-badge" id="header-date"></span>
+      <div class="avatar" title="Usuario">TE</div>
+    </div>
+  </header>
+
+  <div class="layout">
+
+    <!-- SIDEBAR -->
+    <aside class="sidebar" id="sidebar">
+
+      <!-- Toggle button -->
+      <div class="sidebar-toggle" onclick="toggleCollapse()" title="Contraer menú">
+        <div class="toggle-icon"><i class="fas fa-bars"></i></div>
+      </div>
+
+      <div class="sidebar-scroll">
+
+        <!-- MODULE 1 -->
+        <div class="nav-module">
+          <div class="nav-module-label">
+            <span>Flujo de Caja</span>
+            <div class="module-line"></div>
+          </div>
+
+          <div class="nav-item">
+            <div class="nav-item-header" onclick="toggleNav('sub-a', this)">
+              <div class="nav-icon"><i class="fas fa-sliders-h"></i></div>
+              <span class="nav-label">Mantenimiento</span>
+              <i class="fas fa-chevron-right nav-arrow"></i>
+            </div>
+            <div class="nav-submenu" id="sub-a">
+              <div class="nav-sub-item" onclick="loadContent('a1','Creación de Agencia','sub-a',this)"><div class="sub-dot"></div><span class="sub-label">Creación de agencia</span></div>
+              <div class="nav-sub-item" onclick="loadContent('a2','Creación de Bóvedas','sub-a',this)"><div class="sub-dot"></div><span class="sub-label">Creación de bóvedas</span></div>
+              <div class="nav-sub-item" onclick="loadContent('a3','Creación de Cajas','sub-a',this)"><div class="sub-dot"></div><span class="sub-label">Creación de cajas</span></div>
+              <div class="nav-sub-item" onclick="loadContent('a4','Creación de Usuarios','sub-a',this)"><div class="sub-dot"></div><span class="sub-label">Creación de usuarios</span></div>
+              <div class="nav-sub-item" onclick="loadContent('a5','Bóvedas Transportadoras','sub-a',this)"><div class="sub-dot"></div><span class="sub-label">Creación de bóvedas transportadoras</span></div>
+              <div class="nav-sub-item" onclick="loadContent('a6','Administración de Feriados','sub-a',this)"><div class="sub-dot"></div><span class="sub-label">Administración de feriados</span></div>
+            </div>
+          </div>
+
+          <div class="nav-item">
+            <div class="nav-item-header" onclick="toggleNav('sub-b', this)">
+              <div class="nav-icon"><i class="fas fa-server"></i></div>
+              <span class="nav-label">Gestión del Backoffice</span>
+              <i class="fas fa-chevron-right nav-arrow"></i>
+            </div>
+            <div class="nav-submenu" id="sub-b">
+              <div class="nav-sub-item" onclick="loadContent('b1','Entidades Financieras','sub-b',this)"><div class="sub-dot"></div><span class="sub-label">Mant. entidades financieras</span></div>
+              <div class="nav-sub-item" onclick="loadContent('b2','Cuentas','sub-b',this)"><div class="sub-dot"></div><span class="sub-label">Mantenimiento de cuentas</span></div>
+              <div class="nav-sub-item" onclick="loadContent('b3','Transportadoras','sub-b',this)"><div class="sub-dot"></div><span class="sub-label">Mantenimiento de transportadoras</span></div>
+              <div class="nav-sub-item" onclick="loadContent('b4','Tripulantes','sub-b',this)"><div class="sub-dot"></div><span class="sub-label">Mantenimiento de tripulantes</span></div>
+            </div>
+          </div>
+
+          <div class="nav-item">
+            <div class="nav-item-header" onclick="toggleNav('sub-c', this)">
+              <div class="nav-icon"><i class="fas fa-shield-alt"></i></div>
+              <span class="nav-label">Gestión de Riesgo</span>
+              <i class="fas fa-chevron-right nav-arrow"></i>
+            </div>
+            <div class="nav-submenu" id="sub-c">
+              <div class="nav-sub-item" onclick="loadContent('c1','Cupos de Oficinas','sub-c',this)"><div class="sub-dot"></div><span class="sub-label">Mant. cupos de oficinas</span></div>
+              <div class="nav-sub-item" onclick="loadContent('c2','Cupos de Cajas','sub-c',this)"><div class="sub-dot"></div><span class="sub-label">Mantenimiento de cupos de cajas</span></div>
+            </div>
+          </div>
+
+          <div class="nav-item">
+            <div class="nav-item-header" onclick="toggleNav('sub-d', this)">
+              <div class="nav-icon"><i class="fas fa-exchange-alt"></i></div>
+              <span class="nav-label">Gestión del Front-Office</span>
+              <i class="fas fa-chevron-right nav-arrow"></i>
+            </div>
+            <div class="nav-submenu" id="sub-d">
+              <!-- Entradas sub-sub -->
+              <div class="nav-sub-item" onclick="toggleSubSub('subsub-d1', this)" style="cursor:pointer">
+                <div class="sub-dot"></div>
+                <span class="sub-label">Entradas (Proyecciones)</span>
+                <i class="fas fa-chevron-right" style="font-size:8px;color:#3a5070;margin-left:auto;transition:transform 0.2s"></i>
+              </div>
+              <div class="nav-subsub" id="subsub-d1">
+                <div class="nav-subsub-item" onclick="loadContent('d11','Proy. Depósitos Ahorro','sub-d',this)"><span>d.1.1 Proyección depósitos ahorro</span></div>
+                <div class="nav-subsub-item" onclick="loadContent('d12','Proy. Depósitos a Plazo','sub-d',this)"><span>d.1.2 Proyección depósitos a plazo</span></div>
+                <div class="nav-subsub-item" onclick="loadContent('d13','Proy. Incrementos Aportes','sub-d',this)"><span>d.1.3 Proy. incrementos aportes</span></div>
+                <div class="nav-subsub-item" onclick="loadContent('d14','Otros Ingresos','sub-d',this)"><span>d.1.4 Otros ingresos de fondos</span></div>
+              </div>
+              <!-- Salidas sub-sub -->
+              <div class="nav-sub-item" onclick="toggleSubSub('subsub-d2', this)" style="cursor:pointer">
+                <div class="sub-dot"></div>
+                <span class="sub-label">Salidas (Proyecciones)</span>
+                <i class="fas fa-chevron-right" style="font-size:8px;color:#3a5070;margin-left:auto;transition:transform 0.2s"></i>
+              </div>
+              <div class="nav-subsub" id="subsub-d2">
+                <div class="nav-subsub-item" onclick="loadContent('d21','Desembolsos de Crédito','sub-d',this)"><span>d.2.1 Desembolsos de crédito</span></div>
+                <div class="nav-subsub-item" onclick="loadContent('d22','Compras de Activos','sub-d',this)"><span>d.2.2 Compras activos</span></div>
+                <div class="nav-subsub-item" onclick="loadContent('d23','Salidas Dep. Ahorro','sub-d',this)"><span>d.2.3 Salidas depósitos ahorro</span></div>
+                <div class="nav-subsub-item" onclick="loadContent('d24','Salidas Dep. Plazo','sub-d',this)"><span>d.2.4 Salidas depósitos a plazo</span></div>
+                <div class="nav-subsub-item" onclick="loadContent('d25','Cancel. Ctas. por Pagar','sub-d',this)"><span>d.2.5 Cancelación ctas. por pagar</span></div>
+                <div class="nav-subsub-item" onclick="loadContent('d26','Pagos Otros Pasivos','sub-d',this)"><span>d.2.6 Pagos otros pasivos</span></div>
+                <div class="nav-subsub-item" onclick="loadContent('d27','Pagos Partidas de Ajuste','sub-d',this)"><span>d.2.7 Pagos otras partidas de ajuste</span></div>
+                <div class="nav-subsub-item" onclick="loadContent('d28','Pagos Gastos Operativos','sub-d',this)"><span>d.2.8 Pagos gastos operativos</span></div>
+                <div class="nav-subsub-item" onclick="loadContent('d29','Pagos Impuestos','sub-d',this)"><span>d.2.9 Pagos impuestos</span></div>
+                <div class="nav-subsub-item" onclick="loadContent('d210','Fondo de Liquidez','sub-d',this)"><span>d.2.10 Fondo de liquidez</span></div>
+                <div class="nav-subsub-item" onclick="loadContent('d211','Otras Partidas','sub-d',this)"><span>d.2.11 Otras partidas de ajuste</span></div>
+              </div>
+              <!-- Otros -->
+              <div class="nav-sub-item" onclick="toggleSubSub('subsub-d3', this)" style="cursor:pointer">
+                <div class="sub-dot"></div>
+                <span class="sub-label">Otros</span>
+                <i class="fas fa-chevron-right" style="font-size:8px;color:#3a5070;margin-left:auto;transition:transform 0.2s"></i>
+              </div>
+              <div class="nav-subsub" id="subsub-d3">
+                <div class="nav-subsub-item" onclick="loadContent('d31','Incremento de Inversiones','sub-d',this)"><span>d.3.1 Incremento de inversiones</span></div>
+                <div class="nav-subsub-item" onclick="loadContent('d32','Incremento de Financiamiento','sub-d',this)"><span>d.3.2 Incremento de financiamiento</span></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="nav-item">
+            <div class="nav-item-header" onclick="toggleNav('sub-e', this)">
+              <div class="nav-icon"><i class="fas fa-chart-bar"></i></div>
+              <span class="nav-label">Reportes</span>
+              <i class="fas fa-chevron-right nav-arrow"></i>
+            </div>
+            <div class="nav-submenu" id="sub-e">
+              <div class="nav-sub-item" onclick="loadContent('e1','Flujo de Caja Operativo','sub-e',this)"><div class="sub-dot"></div><span class="sub-label">Flujo de caja operativo</span></div>
+              <div class="nav-sub-item" onclick="loadContent('e2','Dashboard de Agencias','sub-e',this)"><div class="sub-dot"></div><span class="sub-label">Dashboard de agencias</span></div>
+              <div class="nav-sub-item" onclick="loadContent('e3','Dashboard de Cupos','sub-e',this)"><div class="sub-dot"></div><span class="sub-label">Dashboard de cupos</span></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- MODULE 2 -->
+        <div class="nav-module" style="margin-top:8px">
+          <div class="nav-module-label">
+            <span>Control de Liquidez · Agencias</span>
+            <div class="module-line"></div>
+          </div>
+
+          <div class="nav-item">
+            <div class="nav-item-header" onclick="toggleNav('sub-liq-a', this)">
+              <div class="nav-icon"><i class="fas fa-water"></i></div>
+              <span class="nav-label">Evolución de la Liquidez</span>
+              <i class="fas fa-chevron-right nav-arrow"></i>
+            </div>
+            <div class="nav-submenu" id="sub-liq-a">
+              <div class="nav-sub-item" onclick="loadContent('la1','Evolución — Vista General','sub-liq-a',this)"><div class="sub-dot"></div><span class="sub-label">Vista general</span></div>
+              <div class="nav-sub-item" onclick="loadContent('la2','Evolución — Histórico','sub-liq-a',this)"><div class="sub-dot"></div><span class="sub-label">Histórico por agencia</span></div>
+            </div>
+          </div>
+
+          <div class="nav-item">
+            <div class="nav-item-header" onclick="toggleNav('sub-liq-b', this)">
+              <div class="nav-icon"><i class="fas fa-wave-square"></i></div>
+              <span class="nav-label">Volatilidad de Agencias</span>
+              <i class="fas fa-chevron-right nav-arrow"></i>
+            </div>
+            <div class="nav-submenu" id="sub-liq-b">
+              <div class="nav-sub-item" onclick="loadContent('lb1','Índice de Volatilidad','sub-liq-b',this)"><div class="sub-dot"></div><span class="sub-label">Índice de volatilidad</span></div>
+              <div class="nav-sub-item" onclick="loadContent('lb2','Comparativo de Agencias','sub-liq-b',this)"><div class="sub-dot"></div><span class="sub-label">Comparativo de agencias</span></div>
+            </div>
+          </div>
+
+          <div class="nav-item">
+            <div class="nav-item-header" onclick="toggleNav('sub-liq-c', this)">
+              <div class="nav-icon"><i class="fas fa-tachometer-alt"></i></div>
+              <span class="nav-label">Gestión de Cupos</span>
+              <i class="fas fa-chevron-right nav-arrow"></i>
+            </div>
+            <div class="nav-submenu" id="sub-liq-c">
+              <div class="nav-sub-item" onclick="loadContent('lc1','Cupos por Agencia','sub-liq-c',this)"><div class="sub-dot"></div><span class="sub-label">Cupos por agencia</span></div>
+              <div class="nav-sub-item" onclick="loadContent('lc2','Alertas de Cupo','sub-liq-c',this)"><div class="sub-dot"></div><span class="sub-label">Alertas de cupo</span></div>
+            </div>
+          </div>
+
+          <div class="nav-item">
+            <div class="nav-item-header" onclick="toggleNav('sub-liq-d', this)">
+              <div class="nav-icon"><i class="fas fa-building"></i></div>
+              <span class="nav-label">Control de Agencias</span>
+              <i class="fas fa-chevron-right nav-arrow"></i>
+            </div>
+            <div class="nav-submenu" id="sub-liq-d">
+              <div class="nav-sub-item" onclick="loadContent('ld1','Estado de Agencias','sub-liq-d',this)"><div class="sub-dot"></div><span class="sub-label">Estado de agencias</span></div>
+              <div class="nav-sub-item" onclick="loadContent('ld2','Reportes de Control','sub-liq-d',this)"><div class="sub-dot"></div><span class="sub-label">Reportes de control</span></div>
+            </div>
+          </div>
+        </div>
+
+      </div><!-- end sidebar-scroll -->
+
+      <div class="sidebar-footer">
+        <div class="sf-avatar">TE</div>
+        <div class="sf-info">
+          <div class="sf-name">Tesorero</div>
+          <div class="sf-role">Administrador del Sistema</div>
+        </div>
+      </div>
+
+    </aside>
+
+    <!-- CONTENT -->
+    <main class="content" id="content" style="display:flex;flex-direction:column;padding:0;overflow:hidden">
+      <!-- Default dashboard view -->
+      <div id="dashboard-view" style="flex:1;overflow-y:auto;padding:24px 28px;display:flex;flex-direction:column;gap:20px">
+        <div class="page-header">
+          <div>
+            <div class="page-title">Dashboard de Tesorería</div>
+            <div class="page-sub">Resumen ejecutivo · Control de flujo y liquidez</div>
+          </div>
+          <div class="page-date" id="content-date"></div>
+        </div>
+
+        <div class="kpi-grid">
+          <div class="kpi-card green">
+            <div class="kpi-label">Liquidez Total</div>
+            <div class="kpi-value">$4,821<span class="unit">K</span></div>
+            <div class="kpi-change up"><i class="fas fa-arrow-up" style="font-size:9px"></i> +2.4% vs. ayer</div>
+          </div>
+          <div class="kpi-card blue">
+            <div class="kpi-label">Flujo Neto del Día</div>
+            <div class="kpi-value">+$312<span class="unit">K</span></div>
+            <div class="kpi-change up"><i class="fas fa-arrow-up" style="font-size:9px"></i> Positivo</div>
+          </div>
+          <div class="kpi-card amber">
+            <div class="kpi-label">Agencias en Alerta</div>
+            <div class="kpi-value">3<span class="unit">/ 18</span></div>
+            <div class="kpi-change neutral"><i class="fas fa-circle" style="font-size:7px"></i> Cupos al límite</div>
+          </div>
+          <div class="kpi-card red">
+            <div class="kpi-label">Pendientes</div>
+            <div class="kpi-value">7<span class="unit">txn</span></div>
+            <div class="kpi-change down"><i class="fas fa-arrow-down" style="font-size:9px"></i> Requieren aprobación</div>
+          </div>
+        </div>
+
+        <div class="content-grid">
+          <!-- Main chart panel -->
+          <div class="panel">
+            <div class="panel-header">
+              <span class="panel-title">Flujo de Caja — Últimas 8 semanas</span>
+              <a class="panel-action">Ver reporte completo →</a>
+            </div>
+            <div class="panel-body">
+              <div class="chart-wrap" id="bar-chart"></div>
+              <div style="display:flex;gap:16px;margin-top:8px">
+                <div style="display:flex;align-items:center;gap:5px;font-size:10.5px;color:var(--text-muted)"><div style="width:8px;height:8px;border-radius:2px;background:var(--accent)"></div> Ingresos</div>
+                <div style="display:flex;align-items:center;gap:5px;font-size:10.5px;color:var(--text-muted)"><div style="width:8px;height:8px;border-radius:2px;background:oklch(0.60 0.18 15/0.7)"></div> Egresos</div>
+              </div>
+
+              <!-- Status table -->
+              <div style="margin-top:20px">
+                <table class="status-table">
+                  <thead>
+                    <tr>
+                      <th>Módulo</th>
+                      <th>Última actualización</th>
+                      <th>Estado</th>
+                      <th>Monto</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr>
+                      <td>Proyección depósitos ahorro</td>
+                      <td class="mono" style="color:var(--text-muted)">23/04/2026 08:14</td>
+                      <td><span class="status-pill pill-ok"><i class="fas fa-circle" style="font-size:6px"></i>Procesado</span></td>
+                      <td class="mono">$1,240,500</td>
+                    </tr>
+                    <tr>
+                      <td>Desembolsos de crédito</td>
+                      <td class="mono" style="color:var(--text-muted)">23/04/2026 09:03</td>
+                      <td><span class="status-pill pill-ok"><i class="fas fa-circle" style="font-size:6px"></i>Procesado</span></td>
+                      <td class="mono">$892,000</td>
+                    </tr>
+                    <tr>
+                      <td>Fondo de liquidez</td>
+                      <td class="mono" style="color:var(--text-muted)">23/04/2026 09:30</td>
+                      <td><span class="status-pill pill-warn"><i class="fas fa-circle" style="font-size:6px"></i>Pendiente</span></td>
+                      <td class="mono">$320,000</td>
+                    </tr>
+                    <tr>
+                      <td>Pagos gastos operativos</td>
+                      <td class="mono" style="color:var(--text-muted)">23/04/2026 07:55</td>
+                      <td><span class="status-pill pill-ok"><i class="fas fa-circle" style="font-size:6px"></i>Procesado</span></td>
+                      <td class="mono">$156,200</td>
+                    </tr>
+                    <tr>
+                      <td>Cupos de agencias</td>
+                      <td class="mono" style="color:var(--text-muted)">23/04/2026 06:00</td>
+                      <td><span class="status-pill pill-alert"><i class="fas fa-circle" style="font-size:6px"></i>Alerta</span></td>
+                      <td class="mono">3 agencias</td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+
+          <!-- Right column -->
+          <div style="display:flex;flex-direction:column;gap:14px">
+            <div class="panel">
+              <div class="panel-header">
+                <span class="panel-title">Acceso Rápido</span>
+              </div>
+              <div class="panel-body" style="padding:0 18px">
+                <div class="quick-list">
+                  <div class="quick-item" onclick="loadContent('e1','Flujo de Caja Operativo','sub-e',null)">
+                    <div class="quick-icon green"><i class="fas fa-chart-line"></i></div>
+                    <div class="quick-info">
+                      <div class="quick-title">Flujo de Caja Operativo</div>
+                      <div class="quick-sub">Reporte del período actual</div>
+                    </div>
+                    <i class="fas fa-chevron-right quick-arrow"></i>
+                  </div>
+                  <div class="quick-item" onclick="loadContent('e2','Dashboard de Agencias','sub-e',null)">
+                    <div class="quick-icon blue"><i class="fas fa-building"></i></div>
+                    <div class="quick-info">
+                      <div class="quick-title">Dashboard de Agencias</div>
+                      <div class="quick-sub">Estado de 18 agencias</div>
+                    </div>
+                    <i class="fas fa-chevron-right quick-arrow"></i>
+                  </div>
+                  <div class="quick-item" onclick="loadContent('c1','Cupos de Oficinas','sub-c',null)">
+                    <div class="quick-icon amber"><i class="fas fa-tachometer-alt"></i></div>
+                    <div class="quick-info">
+                      <div class="quick-title">Gestión de Cupos</div>
+                      <div class="quick-sub">3 agencias en alerta</div>
+                    </div>
+                    <i class="fas fa-chevron-right quick-arrow"></i>
+                  </div>
+                  <div class="quick-item" onclick="loadContent('d21','Desembolsos de Crédito','sub-d',null)">
+                    <div class="quick-icon green"><i class="fas fa-hand-holding-usd"></i></div>
+                    <div class="quick-info">
+                      <div class="quick-title">Desembolsos de Crédito</div>
+                      <div class="quick-sub">7 transacciones pendientes</div>
+                    </div>
+                    <i class="fas fa-chevron-right quick-arrow"></i>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div class="panel">
+              <div class="panel-header">
+                <span class="panel-title">Sistema</span>
+              </div>
+              <div class="panel-body">
+                <div style="display:flex;flex-direction:column;gap:10px">
+                  <div style="display:flex;justify-content:space-between;align-items:center">
+                    <span style="font-size:11.5px;color:var(--text-muted)">Módulo Flujo de Caja</span>
+                    <span class="status-pill pill-ok" style="font-size:10px"><i class="fas fa-circle" style="font-size:6px"></i>Activo</span>
+                  </div>
+                  <div style="display:flex;justify-content:space-between;align-items:center">
+                    <span style="font-size:11.5px;color:var(--text-muted)">Control de Liquidez</span>
+                    <span class="status-pill pill-ok" style="font-size:10px"><i class="fas fa-circle" style="font-size:6px"></i>Activo</span>
+                  </div>
+                  <div style="display:flex;justify-content:space-between;align-items:center">
+                    <span style="font-size:11.5px;color:var(--text-muted)">Sincronización</span>
+                    <span class="status-pill pill-warn" style="font-size:10px"><i class="fas fa-circle" style="font-size:6px"></i>En proceso</span>
+                  </div>
+                  <div style="margin-top:4px;padding-top:10px;border-top:1px solid var(--border-content)">
+                    <div style="font-size:10px;color:var(--text-muted);margin-bottom:4px">Próxima actualización</div>
+                    <div class="mono" style="font-size:13px;color:var(--text-primary)" id="next-update">—</div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Screen iframe -->
+      <iframe id="screen-frame"
+        style="display:none;flex:1;width:100%;border:none;background:#eef1f6"
+        src="about:blank">
+      </iframe>
+
+    </main>
+  </div>
+
+  <script>
+    // ─── DATE / TIME ─────────────────────────────────
+    function pad(n) { return String(n).padStart(2,'0'); }
+
+    function updateDateTime() {
+      const now = new Date();
+      const d = `${pad(now.getDate())}/${pad(now.getMonth()+1)}/${now.getFullYear()}`;
+      const t = `${pad(now.getHours())}:${pad(now.getMinutes())}:${pad(now.getSeconds())}`;
+      const el = document.getElementById('header-date');
+      if(el) el.textContent = `${d}  ${t}`;
+
+      const cd = document.getElementById('content-date');
+      if(cd) cd.innerHTML = `<span style="font-weight:600;color:#3a5878">${d}</span><br>${t}`;
+
+      const nu = document.getElementById('next-update');
+      if(nu) {
+        const next = new Date(now.getTime() + (10 - now.getMinutes()%10)*60000);
+        nu.textContent = `${pad(next.getHours())}:${pad(next.getMinutes())}:00`;
+      }
+    }
+
+    updateDateTime();
+    setInterval(updateDateTime, 1000);
+
+    // ─── SIDEBAR COLLAPSE ────────────────────────────
+    function toggleCollapse() {
+      document.body.classList.toggle('collapsed');
+    }
+
+    // ─── NAV LOGIC ───────────────────────────────────
+    let openSubs = {};
+
+    function toggleNav(id, headerEl) {
+      const sub = document.getElementById(id);
+      const isOpen = sub.classList.contains('open');
+
+      // Close all siblings in same module
+      const allSubs = document.querySelectorAll('.nav-submenu');
+      allSubs.forEach(s => {
+        if(s.id !== id) {
+          s.classList.remove('open');
+          const hdr = s.previousElementSibling;
+          if(hdr) { hdr.classList.remove('open'); hdr.classList.remove('active'); }
+        }
+      });
+
+      if(isOpen) {
+        sub.classList.remove('open');
+        headerEl.classList.remove('open');
+        headerEl.classList.remove('active');
+      } else {
+        sub.classList.add('open');
+        headerEl.classList.add('open');
+        headerEl.classList.add('active');
+      }
+    }
+
+    function toggleSubSub(id, parentEl) {
+      const sub = document.getElementById(id);
+      const arrow = parentEl.querySelector('.fa-chevron-right');
+      const isOpen = sub.classList.contains('open');
+
+      // Close siblings
+      const parent = parentEl.parentElement;
+      parent.querySelectorAll('.nav-subsub').forEach(s => {
+        if(s.id !== id) {
+          s.classList.remove('open');
+          const sib = s.previousElementSibling;
+          if(sib) { const a = sib.querySelector('.fa-chevron-right'); if(a) a.style.transform = ''; }
+        }
+      });
+
+      if(isOpen) {
+        sub.classList.remove('open');
+        if(arrow) arrow.style.transform = '';
+      } else {
+        sub.classList.add('open');
+        if(arrow) arrow.style.transform = 'rotate(90deg)';
+      }
+    }
+
+    // ─── SCREEN MAP ──────────────────────────────────
+    const SCREEN_MAP = {
+      'a1': 'screens/creacion-agencia.html',
+      'a2': 'screens/creacion-bovedas.html',
+      'a4': 'screens/creacion-usuarios.html',
+      'a5': 'screens/bovedas-transportadoras.html',
+      'a6': 'screens/admin-feriados.html',
+      'b1': 'screens/mant-entidades.html',
+      'b2': 'screens/mant-cuentas.html',
+      'b4': 'screens/mant-tripulantes.html',
+      'c1': 'screens/gestion-riesgo.html',
+      'c2': 'screens/gestion-riesgo.html',
+      'e1': 'screens/flujo-caja-operativo.html',
+      'e2': 'screens/dashboard-agencias.html',
+      'e3': 'screens/dashboard-cupos-miller-orr.html',
+      'la1': 'screens/evolucion-liquidez.html',
+    };
+
+    // ─── CONTENT LOADING ────────────────────────────
+    function loadContent(id, title, parentSubId, el) {
+      document.getElementById('dashboard-view').style.display = 'none';
+      document.getElementById('breadcrumb-current').textContent = title;
+
+      const frame = document.getElementById('screen-frame');
+      const url = SCREEN_MAP[id];
+
+      if (url) {
+        frame.src = url;
+        frame.style.display = 'block';
+      } else {
+        // No screen yet — show a clean "En construcción" inside the frame
+        frame.srcdoc = `<!DOCTYPE html><html><head>
+          <link rel="preconnect" href="https://fonts.googleapis.com">
+          <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+          <style>
+            html,body{height:100%;margin:0;font-family:'IBM Plex Sans',sans-serif;background:#eef1f6;
+              display:flex;align-items:center;justify-content:center;color:#6b7e94}
+            .box{text-align:center;display:flex;flex-direction:column;align-items:center;gap:12px}
+            .icon{width:52px;height:52px;border-radius:12px;background:#e2e8f0;display:flex;
+              align-items:center;justify-content:center;font-size:20px;color:#b0bfcf}
+            h3{font-size:14px;font-weight:600;color:#374a60;margin:0}
+            p{font-size:12px;margin:0;max-width:260px;line-height:1.6}
+          </style></head><body>
+          <div class="box">
+            <div class="icon">🚧</div>
+            <h3>${title}</h3>
+            <p>Este módulo estará disponible en la próxima versión del sistema.</p>
+          </div></body></html>`;
+        frame.style.display = 'block';
+      }
+
+      // Active state
+      document.querySelectorAll('.nav-sub-item, .nav-subsub-item').forEach(i => i.classList.remove('active'));
+      if(el) el.classList.add('active');
+
+      // Ensure parent submenu is open
+      if(parentSubId) {
+        const parentSub = document.getElementById(parentSubId);
+        if(parentSub && !parentSub.classList.contains('open')) {
+          toggleNav(parentSubId, parentSub.previousElementSibling);
+        }
+      }
+    }
+
+    // Clicking on "Flujo de Caja Operativo" etc from quick list
+    // (handled inline via loadContent call)
+
+    // ─── LOGO PLACEHOLDER ────────────────────────────
+    // Dashboard home link
+    document.querySelector('.header-brand').addEventListener('click', () => {
+      document.getElementById('dashboard-view').style.display = 'block';
+      document.getElementById('screen-frame').style.display = 'none';
+      document.getElementById('screen-frame').src = 'about:blank';
+      document.getElementById('breadcrumb-current').textContent = 'Dashboard';
+      document.querySelectorAll('.nav-sub-item,.nav-subsub-item').forEach(i=>i.classList.remove('active'));
+    });
+
+    // ─── BAR CHART ───────────────────────────────────
+    const weeks = ['S14','S15','S16','S17','S18','S19','S20','S21'];
+    const ins =   [62,  78,  55,  90,  72,  85,  68,  94];
+    const outs =  [55,  60,  70,  65,  80,  60,  72,  75];
+    const maxV = Math.max(...ins, ...outs);
+    const chart = document.getElementById('bar-chart');
+
+    weeks.forEach((w, i) => {
+      const group = document.createElement('div');
+      group.className = 'chart-bar-group';
+
+      const bars = document.createElement('div');
+      bars.className = 'chart-bars';
+
+      const bIn = document.createElement('div');
+      bIn.className = 'chart-bar bar-in';
+      bIn.style.height = `${(ins[i]/maxV)*100}%`;
+      bIn.title = `Ingresos S${14+i}: $${ins[i]}K`;
+
+      const bOut = document.createElement('div');
+      bOut.className = 'chart-bar bar-out';
+      bOut.style.height = `${(outs[i]/maxV)*100}%`;
+      bOut.title = `Egresos S${14+i}: $${outs[i]}K`;
+
+      bars.appendChild(bIn);
+      bars.appendChild(bOut);
+
+      const label = document.createElement('div');
+      label.className = 'chart-label';
+      label.textContent = w;
+
+      group.appendChild(bars);
+      group.appendChild(label);
+      chart.appendChild(group);
+    });
+  </script>
+</body>
+</html>

@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <title>Mantenimiento de Cuentas</title>
+  <link rel="stylesheet" href="shared.css">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+</head>
+<body>
+<div class="page">
+  <div class="page-bar">
+    <div>
+      <div class="page-bar-title">Mantenimiento de Cuentas</div>
+      <div class="page-bar-path"><span>Gestión del Backoffice</span><span>›</span><span>Mantenimiento de Cuentas</span></div>
+    </div>
+  </div>
+  <div class="page-content">
+    <div class="toolbar">
+      <button class="btn btn-secondary" onclick="limpiar()"><i class="fas fa-plus"></i> Nuevo</button>
+      <button class="btn btn-primary" onclick="guardar()"><i class="fas fa-save"></i> Guardar</button>
+      <button class="btn btn-secondary"><i class="fas fa-edit"></i> Modificar</button>
+      <div class="toolbar-sep"></div>
+      <button class="btn btn-danger"><i class="fas fa-trash"></i> Eliminar</button>
+      <div id="toast" class="toast" style="margin-left:auto"></div>
+    </div>
+
+    <div class="card">
+      <div class="card-header">
+        <div class="card-header-icon"><i class="fas fa-credit-card"></i></div>
+        <div>
+          <div class="card-header-title">Datos de la Cuenta</div>
+          <div class="card-header-sub">Vincule cuentas a instituciones financieras y oficinas</div>
+        </div>
+      </div>
+      <div class="card-body">
+        <form id="form" onsubmit="return false">
+
+          <div class="form-section">Institución y Tipo</div>
+          <div class="form-grid">
+            <div class="col-6 field">
+              <label>Institución financiera <span class="req">*</span></label>
+              <input type="text" id="institucion" placeholder="Nombre de la institución">
+            </div>
+            <div class="col-6 field">
+              <label>Tipo de cuenta <span class="req">*</span></label>
+              <select id="tipo_cuenta">
+                <option value="">Seleccione...</option>
+                <option value="corriente">Cuenta Corriente</option>
+                <option value="ahorros">Cuenta de Ahorros</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="form-section">Identificación de la Cuenta</div>
+          <div class="form-grid">
+            <div class="col-6 field">
+              <label>Número de cuenta <span class="req">*</span></label>
+              <input type="text" id="numero_cuenta" placeholder="0000000000" style="font-family:var(--font-mono)">
+            </div>
+            <div class="col-6 field">
+              <label>Código contable <span class="req">*</span></label>
+              <input type="text" id="codigo_contable" placeholder="Ej. 1.1.01.01.001" style="font-family:var(--font-mono)">
+            </div>
+          </div>
+
+          <div class="form-section">Asignación a Oficinas</div>
+          <div class="form-grid">
+            <div class="col-4 field">
+              <label>Oficina 1</label>
+              <select id="oficina1">
+                <option value="">Seleccione...</option>
+                <option>Cuenca Norte</option><option>Cuenca Sur</option><option>Azogues</option>
+                <option>Gualaceo</option><option>Loja</option><option>Guayaquil</option>
+                <option>Quito Centro</option><option>Quito Norte</option><option>Riobamba</option>
+              </select>
+            </div>
+            <div class="col-4 field">
+              <label>Oficina 2</label>
+              <select id="oficina2">
+                <option value="">Seleccione...</option>
+                <option>Cuenca Norte</option><option>Cuenca Sur</option><option>Azogues</option>
+                <option>Gualaceo</option><option>Loja</option><option>Guayaquil</option>
+                <option>Quito Centro</option><option>Quito Norte</option><option>Riobamba</option>
+              </select>
+            </div>
+            <div class="col-4 field">
+              <label>Oficina 3</label>
+              <select id="oficina3">
+                <option value="">Seleccione...</option>
+                <option>Cuenca Norte</option><option>Cuenca Sur</option><option>Azogues</option>
+                <option>Gualaceo</option><option>Loja</option><option>Guayaquil</option>
+                <option>Quito Centro</option><option>Quito Norte</option><option>Riobamba</option>
+              </select>
+            </div>
+          </div>
+
+        </form>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-header">
+        <div class="card-header-icon" style="background:oklch(0.60 0.18 240/0.12);color:var(--accent-blue)"><i class="fas fa-list"></i></div>
+        <div><div class="card-header-title">Cuentas Registradas</div><div class="card-header-sub">Registro activo en el sistema</div></div>
+      </div>
+      <div class="card-body" style="padding:0">
+        <table style="width:100%;border-collapse:collapse">
+          <thead>
+            <tr style="background:#f8fafc">
+              <th style="padding:10px 16px;text-align:left;font-size:10px;text-transform:uppercase;letter-spacing:0.07em;color:var(--text-muted);border-bottom:1px solid var(--border);font-weight:600">Institución</th>
+              <th style="padding:10px 16px;text-align:left;font-size:10px;text-transform:uppercase;letter-spacing:0.07em;color:var(--text-muted);border-bottom:1px solid var(--border);font-weight:600">Tipo</th>
+              <th style="padding:10px 16px;text-align:left;font-size:10px;text-transform:uppercase;letter-spacing:0.07em;color:var(--text-muted);border-bottom:1px solid var(--border);font-weight:600">N° Cuenta</th>
+              <th style="padding:10px 16px;text-align:left;font-size:10px;text-transform:uppercase;letter-spacing:0.07em;color:var(--text-muted);border-bottom:1px solid var(--border);font-weight:600">Código Contable</th>
+              <th style="padding:10px 16px;text-align:center;font-size:10px;text-transform:uppercase;letter-spacing:0.07em;color:var(--text-muted);border-bottom:1px solid var(--border);font-weight:600">Acción</th>
+            </tr>
+          </thead>
+          <tbody id="cuentas-body">
+            <tr><td colspan="5" style="padding:20px;text-align:center;color:var(--text-muted);font-size:12px">Sin cuentas registradas</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+<script>
+let cuentas=[];
+const tipoLabel={'corriente':'Corriente','ahorros':'Ahorros'};
+function limpiar(){ document.getElementById('form').reset(); }
+function guardar(){
+  const t=document.getElementById('toast');
+  const inst=document.getElementById('institucion').value;
+  const num=document.getElementById('numero_cuenta').value;
+  if(!inst||!num){
+    t.className='toast toast-err show';t.innerHTML='<i class="fas fa-exclamation-circle"></i> Complete los campos obligatorios.';
+    setTimeout(()=>t.className='toast',3000);return;
+  }
+  cuentas.push({institucion:inst,tipo:document.getElementById('tipo_cuenta').value,numero:num,codigo:document.getElementById('codigo_contable').value});
+  renderTabla();
+  document.getElementById('form').reset();
+  t.className='toast toast-ok show';t.innerHTML='<i class="fas fa-check-circle"></i> Cuenta guardada correctamente.';
+  setTimeout(()=>t.className='toast',3000);
+}
+function eliminar(i){ cuentas.splice(i,1); renderTabla(); }
+function renderTabla(){
+  const body=document.getElementById('cuentas-body');
+  body.innerHTML='';
+  if(!cuentas.length){ body.innerHTML='<tr><td colspan="5" style="padding:20px;text-align:center;color:var(--text-muted);font-size:12px">Sin cuentas registradas</td></tr>'; return; }
+  cuentas.forEach((c,i)=>{
+    const tr=document.createElement('tr');
+    tr.style.borderBottom='1px solid #f2f4f8';
+    tr.innerHTML=`<td style="padding:10px 16px;font-size:12px;font-weight:500">${c.institucion}</td><td style="padding:10px 16px;font-size:12px">${tipoLabel[c.tipo]||'—'}</td><td style="padding:10px 16px;font-size:12px;font-family:var(--font-mono)">${c.numero}</td><td style="padding:10px 16px;font-size:12px;font-family:var(--font-mono)">${c.codigo||'—'}</td><td style="padding:10px 16px;text-align:center"><button class="btn btn-danger" style="padding:4px 10px;font-size:11px" onclick="eliminar(${i})"><i class="fas fa-trash"></i></button></td>`;
+    body.appendChild(tr);
+  });
+}
+</script>
+</body>
+</html>

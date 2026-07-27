@@ -1,0 +1,717 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Mesa de Dinero · HUANCAVILCA Ltda.</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Barlow+Condensed:wght@300;400;500;600;700&family=Barlow:wght@300;400;500&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<style>
+  :root {
+    --bg0: #080c17;
+    --bg1: #0d1222;
+    --bg2: #121929;
+    --bg3: #1a2236;
+    --border: #1f2e4a;
+    --border2: #2a3d5e;
+    --accent: #00d4b1;
+    --accent2: #3d7fff;
+    --warn: #f0a623;
+    --danger: #ff4d6a;
+    --ok: #22c97a;
+    --txt: #dce8ff;
+    --txt2: #7a93bb;
+    --txt3: #3f5580;
+    --mono: 'Space Mono', monospace;
+    --head: 'Barlow Condensed', sans-serif;
+    --body: 'Barlow', sans-serif;
+    --shadow: 0 4px 24px rgba(0,0,0,0.6);
+  }
+  * { margin:0; padding:0; box-sizing:border-box; }
+  body { background:var(--bg0); color:var(--txt); font-family:var(--body); font-size:13px; min-height:100vh; }
+
+  /* ── SCAN-LINE OVERLAY ── */
+  body::before {
+    content:''; position:fixed; inset:0; pointer-events:none; z-index:100;
+    background: repeating-linear-gradient(0deg, transparent, transparent 2px, rgba(0,0,0,0.03) 2px, rgba(0,0,0,0.03) 4px);
+  }
+
+  /* ── HEADER ── */
+  .header {
+    background: linear-gradient(135deg, #0b1120 0%, #091830 100%);
+    border-bottom: 1px solid var(--border2);
+    padding: 0 28px;
+    display: flex; align-items: center; justify-content: space-between;
+    height: 62px; position: sticky; top:0; z-index:50;
+  }
+  .header-left { display:flex; align-items:center; gap:16px; }
+  .logo-badge {
+    width:40px; height:40px; border-radius:8px;
+    background: linear-gradient(135deg, var(--accent) 0%, var(--accent2) 100%);
+    display:flex; align-items:center; justify-content:center;
+    font-family:var(--head); font-weight:700; font-size:14px; color:#fff;
+    box-shadow: 0 0 18px rgba(0,212,177,0.35);
+  }
+  .header-title { font-family:var(--head); font-size:20px; font-weight:700; letter-spacing:0.04em; color:var(--txt); }
+  .header-sub { font-family:var(--body); font-size:11px; color:var(--txt2); font-weight:300; margin-top:1px; letter-spacing:0.08em; text-transform:uppercase; }
+  .header-right { display:flex; align-items:center; gap:24px; }
+  .period-selector {
+    display:flex; align-items:center; gap:10px;
+    background:var(--bg2); border:1px solid var(--border2); border-radius:8px; padding:6px 12px;
+  }
+  .period-selector label { font-size:10px; color:var(--txt2); text-transform:uppercase; letter-spacing:0.1em; }
+  .period-selector select {
+    background:transparent; border:none; color:var(--accent); font-family:var(--mono); font-size:12px; cursor:pointer; outline:none;
+  }
+  .period-selector select option { background:var(--bg2); color:var(--txt); }
+  .live-badge {
+    display:flex; align-items:center; gap:6px; font-size:10px; color:var(--txt2); text-transform:uppercase; letter-spacing:0.08em;
+  }
+  .live-dot { width:6px; height:6px; border-radius:50%; background:var(--ok); animation: pulse 2s infinite; }
+  @keyframes pulse { 0%,100%{opacity:1;box-shadow:0 0 0 0 rgba(34,201,122,0.5)} 50%{opacity:0.7;box-shadow:0 0 0 6px rgba(34,201,122,0)} }
+
+  /* ── MAIN GRID ── */
+  .main { padding:20px 22px 32px; max-width:1600px; margin:0 auto; }
+
+  /* ── SECTION LABEL ── */
+  .section-title {
+    font-family:var(--head); font-size:10px; font-weight:600; text-transform:uppercase;
+    letter-spacing:0.18em; color:var(--txt3); margin-bottom:12px; margin-top:20px;
+    display:flex; align-items:center; gap:10px;
+  }
+  .section-title::after { content:''; flex:1; height:1px; background:var(--border); }
+
+  /* ── KPI CARDS ── */
+  .kpi-grid { display:grid; grid-template-columns:repeat(6,1fr); gap:12px; }
+  .kpi-card {
+    background:var(--bg1); border:1px solid var(--border); border-radius:12px;
+    padding:16px 18px 14px; position:relative; overflow:hidden; transition:border-color 0.2s;
+  }
+  .kpi-card:hover { border-color:var(--border2); }
+  .kpi-card::before {
+    content:''; position:absolute; top:0; left:0; right:0; height:3px; border-radius:12px 12px 0 0;
+  }
+  .kpi-card.ok::before { background:var(--ok); box-shadow: 0 0 12px rgba(34,201,122,0.5); }
+  .kpi-card.warn::before { background:var(--warn); box-shadow: 0 0 12px rgba(240,166,35,0.5); }
+  .kpi-card.danger::before { background:var(--danger); box-shadow: 0 0 12px rgba(255,77,106,0.5); }
+  .kpi-label { font-size:9.5px; text-transform:uppercase; letter-spacing:0.12em; color:var(--txt2); margin-bottom:10px; font-weight:500; }
+  .kpi-value { font-family:var(--mono); font-size:26px; font-weight:700; line-height:1; letter-spacing:-0.02em; }
+  .kpi-card.ok .kpi-value { color:var(--ok); }
+  .kpi-card.warn .kpi-value { color:var(--warn); }
+  .kpi-card.danger .kpi-value { color:var(--danger); }
+  .kpi-sub { font-size:10px; color:var(--txt3); margin-top:6px; }
+  .kpi-threshold { font-size:9.5px; margin-top:5px; color:var(--txt3); font-family:var(--mono); }
+  .kpi-threshold span { color:var(--accent2); }
+  .kpi-delta {
+    position:absolute; top:14px; right:14px; font-family:var(--mono); font-size:10px;
+    padding:2px 6px; border-radius:4px; font-weight:700;
+  }
+  .kpi-delta.up { background:rgba(34,201,122,0.12); color:var(--ok); }
+  .kpi-delta.down { background:rgba(255,77,106,0.12); color:var(--danger); }
+  .kpi-delta.neutral { background:rgba(122,147,187,0.12); color:var(--txt2); }
+  .kpi-sparkline { margin-top:10px; height:28px; }
+
+  /* ── CHART GRID ── */
+  .charts-2col { display:grid; grid-template-columns:1fr 1fr; gap:14px; }
+  .charts-3col { display:grid; grid-template-columns:1fr 1fr 1fr; gap:14px; }
+  .chart-card {
+    background:var(--bg1); border:1px solid var(--border); border-radius:12px; padding:20px 20px 16px;
+    position:relative;
+  }
+  .chart-card.wide { grid-column: span 2; }
+  .chart-title {
+    font-family:var(--head); font-size:13px; font-weight:600; letter-spacing:0.06em;
+    color:var(--txt); margin-bottom:4px; text-transform:uppercase;
+  }
+  .chart-meta { font-size:10px; color:var(--txt3); margin-bottom:16px; }
+  .chart-wrap { position:relative; height:200px; }
+  .chart-wrap.tall { height:230px; }
+
+  /* ── BRECHA TABLE ── */
+  .brecha-table {
+    width:100%; border-collapse:collapse; font-family:var(--mono); font-size:11px; margin-top:8px;
+  }
+  .brecha-table th {
+    text-align:left; font-size:9px; text-transform:uppercase; letter-spacing:0.1em;
+    color:var(--txt3); border-bottom:1px solid var(--border); padding:6px 10px; font-weight:500;
+  }
+  .brecha-table td { padding:6px 10px; border-bottom:1px solid rgba(31,46,74,0.5); color:var(--txt2); }
+  .brecha-table td:last-child { text-align:right; }
+  .brecha-table tr:hover td { background:rgba(255,255,255,0.02); }
+  .brecha-table .pos { color:var(--ok); }
+  .brecha-table .neg { color:var(--danger); }
+  .brecha-table .row-total td { color:var(--txt); border-top:1px solid var(--border2); }
+
+  /* ── STATUS BAR ── */
+  .statusbar {
+    display:flex; gap:8px; margin-top:12px; align-items:center;
+    background:var(--bg2); border:1px solid var(--border); border-radius:8px; padding:10px 16px;
+    font-size:11px; color:var(--txt2);
+  }
+  .status-item { display:flex; align-items:center; gap:6px; }
+  .status-dot { width:7px; height:7px; border-radius:50%; }
+  .status-divider { width:1px; height:16px; background:var(--border2); margin:0 4px; }
+
+  /* Responsive */
+  @media(max-width:1100px) {
+    .kpi-grid { grid-template-columns:repeat(3,1fr); }
+    .charts-2col { grid-template-columns:1fr; }
+    .chart-card.wide { grid-column:span 1; }
+  }
+  @media(max-width:700px) {
+    .kpi-grid { grid-template-columns:repeat(2,1fr); }
+    .main { padding:12px 12px 24px; }
+  }
+</style>
+</head>
+<body>
+
+<!-- HEADER -->
+<header class="header">
+  <div class="header-left">
+    <div class="logo-badge">HV</div>
+    <div>
+      <div class="header-title">MESA DE DINERO · TESORERÍA</div>
+      <div class="header-sub">Cooperativa de Ahorro y Crédito HUANCAVILCA Ltda. · SFPS – SEPS Segmento 1</div>
+    </div>
+  </div>
+  <div class="header-right">
+    <div class="period-selector">
+      <label>PERÍODO</label>
+      <select id="periodSelect" onchange="renderAll()">
+        <option value="all">Ene 2023 – Dic 2025</option>
+        <option value="2023">2023 (12 meses)</option>
+        <option value="2024">2024 (12 meses)</option>
+        <option value="2025" selected>2025 (Ene–Dic)</option>
+        <option value="last12">Últimos 12 meses</option>
+      </select>
+    </div>
+    <div class="live-badge"><div class="live-dot"></div>SEPS · dic 2025</div>
+  </div>
+</header>
+
+<div class="main">
+
+  <!-- KPI ROW -->
+  <div class="section-title">Indicadores Clave de Tesorería · Período Seleccionado (último mes)</div>
+  <div class="kpi-grid" id="kpiGrid"></div>
+
+  <!-- ROW 1: Fondos Disponibles + Captaciones -->
+  <div class="section-title">Estructura de Liquidez y Fondeo</div>
+  <div class="charts-2col">
+    <div class="chart-card">
+      <div class="chart-title">Fondos Disponibles — Composición</div>
+      <div class="chart-meta">Caja · Encaje BCE · Bancos y Entidades Financieras (USD miles)</div>
+      <div class="chart-wrap"><canvas id="chartFD"></canvas></div>
+    </div>
+    <div class="chart-card">
+      <div class="chart-title">Estructura de Captaciones</div>
+      <div class="chart-meta">Depósitos a la Vista vs Depósitos a Plazo (USD miles)</div>
+      <div class="chart-wrap"><canvas id="chartCap"></canvas></div>
+    </div>
+  </div>
+
+  <!-- ROW 2: ILE + Spread -->
+  <div class="charts-2col" style="margin-top:14px">
+    <div class="chart-card">
+      <div class="chart-title">Índice de Liquidez Estructural (ILE)</div>
+      <div class="chart-meta">FD / Obligaciones con el Público — Umbral SEPS Seg.1: 14%</div>
+      <div class="chart-wrap"><canvas id="chartILE"></canvas></div>
+    </div>
+    <div class="chart-card">
+      <div class="chart-title">Spread Financiero Mensual</div>
+      <div class="chart-meta">MNI Mensual / Intereses Ganados Mensuales — Eficiencia de intermediación</div>
+      <div class="chart-wrap"><canvas id="chartSpread"></canvas></div>
+    </div>
+  </div>
+
+  <!-- ROW 3: Inversiones + Oblig Fin + Activos -->
+  <div class="charts-3col" style="margin-top:14px">
+    <div class="chart-card">
+      <div class="chart-title">Portafolio de Inversiones</div>
+      <div class="chart-meta">Evolución saldo inversiones (USD miles)</div>
+      <div class="chart-wrap"><canvas id="chartINV"></canvas></div>
+    </div>
+    <div class="chart-card">
+      <div class="chart-title">Obligaciones Financieras</div>
+      <div class="chart-meta">Endeudamiento externo (USD miles)</div>
+      <div class="chart-wrap"><canvas id="chartOF"></canvas></div>
+    </div>
+    <div class="chart-card">
+      <div class="chart-title">Crecimiento Activos vs Cartera</div>
+      <div class="chart-meta">Activo Total vs Cartera de Crédito (USD millones)</div>
+      <div class="chart-wrap"><canvas id="chartAT"></canvas></div>
+    </div>
+  </div>
+
+  <!-- ROW 4: Brecha + Patrimonio -->
+  <div class="charts-2col" style="margin-top:14px">
+    <div class="chart-card">
+      <div class="chart-title">Análisis de Brecha de Liquidez · Último Período</div>
+      <div class="chart-meta">Activos líquidos vs Pasivos de vencimiento corto (proxies)</div>
+      <div style="overflow-x:auto; margin-top:4px">
+        <table class="brecha-table" id="brechaTable"></table>
+      </div>
+    </div>
+    <div class="chart-card">
+      <div class="chart-title">Apalancamiento y Solvencia</div>
+      <div class="chart-meta">Pasivos / Patrimonio — Evolución del ratio de apalancamiento</div>
+      <div class="chart-wrap"><canvas id="chartApal"></canvas></div>
+    </div>
+  </div>
+
+  <!-- STATUS BAR -->
+  <div class="statusbar" id="statusBar">
+    <div class="status-item"><div class="status-dot" style="background:var(--ok)"></div>Sistema OK</div>
+  </div>
+</div>
+
+<script>
+/* ════════════════════════════════════════════════════════
+   DATA LAYER — Extraído del SEPS / ESTADOS FINANCIEROS
+   HUANCAVILCA Ltda. | ene-2023 → dic-2025 (36 períodos)
+   ════════════════════════════════════════════════════════ */
+const ALL_PERIODS = ["2023-01","2023-02","2023-03","2023-04","2023-05","2023-06","2023-07","2023-08","2023-09","2023-10","2023-11","2023-12","2024-01","2024-02","2024-03","2024-04","2024-05","2024-06","2024-07","2024-08","2024-09","2024-10","2024-11","2024-12","2025-01","2025-02","2025-03","2025-04","2025-05","2025-06","2025-07","2025-08","2025-09","2025-10","2025-11","2025-12"];
+
+const D = {
+  AT:   [34826265.84,35388678.33,35862784.03,36820244.44,37528240.04,38380033.39,40230573.5,40790936.41,40309371.99,41050124.61,43120132.54,43350931.49,43346962.48,43862000.51,45057442.6,46411570.37,47289372.75,49439999.34,50959765.5,52535073.78,54624718.14,54784390.49,58045287.0,59222928.11,61666568.48,63198941.05,65096876.72,65523832.54,66199323.05,66594482.71,67699351.04,67416529.65,67581487.24,67464675.86,68908279.01,68392101.53],
+  FD:   [4390999.92,4070850.74,3478539.74,4205510.42,4168953.76,3404495.14,3654429.08,3357848.76,4135751.5,4913248.66,6447453.97,5637762.98,5066183.68,5497345.73,4422663.39,3788722.38,3476555.24,4362574.38,4585852.15,4628903.62,4534121.39,4711658.52,5647415.89,4230971.58,4781942.69,4629602.66,5037071.19,5604975.98,4706517.05,4931277.14,4401392.31,4205455.96,3487043.25,3706916.22,5256840.05,4758359.37],
+  CAJA: [1031602.82,895243.9,993280.34,1019910.21,1069889.84,1045993.39,1063797.16,1064833.19,1092361.8,1035852.68,1066528.65,1052954.04,944078.94,1033600.13,994390.74,956416.42,962824.15,971411.94,1034676.62,957798.71,974292.54,1072337.17,911170.93,985644.4,888654.79,813745.95,1043942.41,983607.52,979963.89,1134019.9,857469.05,854157.24,861847.56,859180.93,824186.44,1022812.86],
+  ENC:  [0,0,146090,148400,152890,378670,388070,403820,667770,674350,679460,691910,688460,700310,714240,746420,763110,775720,781670,820320,855620,871500,721059.94,737249.94,792549.94,820999.94,866119.94,887529.94,906949.94,929349.94,945599.94,946549.94,950929.94,949319.94,948539.94,933019.94],
+  BAN:  [3359397.1,3175606.84,2339169.4,3037200.21,2946173.92,1979831.75,2202561.92,1889195.57,2375619.7,3203045.98,4701465.32,3892898.94,3433644.74,3763435.6,2714032.65,2085885.96,1750621.09,2615442.44,2769505.53,2850784.91,2704208.85,2767821.35,4015185.02,2508077.24,3100737.96,2994856.77,3127008.84,3733838.52,2819603.22,2867907.3,2598323.32,2404748.78,1674265.75,1898415.35,3484113.67,2802526.57],
+  INV:  [1155173.48,1155173.48,1165318.07,1170109.59,1175506.65,1182360.13,1196953.74,1200712.31,1203442.92,1217960.54,1217960.54,2052299.04,2352299.04,1976195.04,2276195.04,2326974.28,2031623.62,2326306.38,2539192.64,2759282.66,3306524.68,3603337.39,4883959.48,6448372.23,7399489.77,8299489.77,8925494.82,9143962.22,11190021.08,11150060.02,11804636.74,11415955.76,11291719.63,10067331.96,9185657.01,8584562.35],
+  CAR:  [25983281.34,26865746.01,27911739.94,27948226.69,28669998.09,30223511.55,31779946.82,32657940.88,31404600.23,31328085.66,31867415.54,32037746.52,32316052.35,32812355.18,34725743.16,36420619.35,37869070.71,38822585.05,39815598.19,41152184.69,42554067.26,42430241.18,43382958.48,44028922.91,44969410.36,45763178.02,46498124.9,46128322.59,45532495.84,45688996.79,46674864.08,46857532.0,48058120.67,48983668.14,49944621.17,50213956.82],
+  PAS:  [31478826.17,31904854.32,32272035.17,33154072.3,33824462.35,34518086.18,36228268.31,36692926.56,36189002.75,36853087.41,38827936.89,39022263.61,38924600.34,39378855.56,40441683.39,41696215.28,42467326.3,44492367.29,45889783.42,47343545.74,49305980.93,49396212.78,52542547.97,53611164.12,55929816.35,57357088.64,59129477.21,59481175.57,60055654.35,60322126.84,61260979.32,60858829.73,60860836.8,60597026.31,61895769.84,61252166.19],
+  OCP:  [28482915.08,29035425.18,29543789.33,30382129.23,31355980.11,32132693.24,33377280.94,33980664.71,33626416.38,34389827.55,34500965.17,34767346.11,34865590.57,35526641.36,36669145.02,38098317.78,39036409.28,39092620.26,40665067.57,42273110.2,44001617.47,44295082.84,45615919.36,47124529.49,49668740.84,51309691.57,53201926.95,53757887.01,54695130.73,55191468.52,56339204.86,56158261.01,56303627.09,56241866.9,55836297.67,55419375.59],
+  DV:   [8681390.36,8996135.77,9203794.68,9536445.58,9386968.55,9579203.59,9978625.87,10165341.42,9689722.28,8829082.87,8828537.36,8876692.97,8728758.0,8909479.16,9678852.78,9622374.83,9974506.61,9120086.06,9641349.47,9722447.37,9733447.14,9100054.6,9507472.44,9702518.4,10156957.83,10110422.36,10533452.33,10470801.75,10675743.7,11060736.48,11299816.63,11839635.53,12521086.61,12963130.97,13419013.97,14173703.59],
+  DPF:  [19801524.72,20039289.41,20339994.65,20845683.65,21969011.56,22553489.65,23398655.07,23815323.29,23936694.1,25560744.68,25672427.81,25890653.14,26136832.57,26617162.2,26990292.24,28475942.95,29061902.67,29972534.2,31023718.1,32550662.83,34268170.33,35195028.24,36108446.92,37422011.09,39511783.01,41199269.21,42668474.62,43287085.26,44019387.03,44130732.04,45039388.23,44318625.48,43782540.48,43278735.93,42417283.7,41245672.0],
+  OF:   [1977908.29,1820921.97,1746457.27,1681619.85,1478585.12,1413028.72,1803152.97,1672802.41,1593862.73,1468799.75,3336853.39,3192832.41,3048740.91,2850528.86,2734911.6,2619884.73,2448786.55,4331932.07,4148045.31,3967058.86,4086507.03,3903171.63,5719460.56,5234434.84,4992443.19,4746404.44,4495636.53,4246970.36,3994498.16,3741048.42,3512886.18,3291662.92,3070694.99,2845161.82,4514521.38,4276645.48],
+  PAT:  [3337116.73,3429120.85,3527964.35,3586543.27,3664164.56,3780984.05,3904379.48,4004000.09,4026314.62,4086137.37,4168070.32,4328667.88,4401497.24,4478044.87,4595302.79,4688727.53,4809255.35,4910677.0,5023171.24,5146639.87,5272479.99,5341520.47,5454626.62,5611763.99,5722345.26,5829825.03,5942222.76,6009353.05,6079028.06,6178953.66,6326233.67,6452599.57,6608606.84,6754269.39,6894330.94,7139935.34],
+  // Income (acumulado año) — Intereses Ganados acumulados
+  IG_CUM: [443680.6,913237.83,1375517.61,1859102.32,2343759.61,2828195.93,3355795.6,3901543.93,4436283.87,4972103.18,5488917.22,6047412.35,543239.08,1037439.72,1590879.46,2140383.36,2735329.89,3342273.57,3987643.26,4664072.08,5326044.87,6027883.77,6708360.68,7441775.1,745109.52,1425527.81,2203349.39,2954437.07,3699445.07,4373915.44,5126604.56,6211376.95,7083338.75,7828252.37,8586199.48,9445134.92],
+  IC_CUM: [191067.8,363774.41,558777.02,752573.4,960437.15,1169082.65,1388488.97,1617066.38,1841304.83,2080632.57,2317244.89,2586538.18,260265.87,506836.04,776422.31,1044430.49,1331840.53,1614298.04,1924980.26,2247731.98,2575225.99,2922731.05,3270361.96,3658525.06,389042.84,752461.94,1167337.93,1573440.03,1995343.89,2405362.38,2835186.33,3258812.54,3655921.06,4052923.14,4426524.16,4802837.14],
+};
+
+/* ── DERIVED: monthly income ── */
+const JAN_IDX = [0, 12, 24]; // indices of January each year
+function monthly(cumArr) {
+  return cumArr.map((v, i) => JAN_IDX.includes(i) ? v : v - cumArr[i-1]);
+}
+D.IG_M = monthly(D.IG_CUM);
+D.IC_M = monthly(D.IC_CUM);
+D.MNI_M = D.IG_M.map((v, i) => v - D.IC_M[i]);
+D.SPREAD_M = D.IG_M.map((v, i) => v > 0 ? (D.MNI_M[i] / v * 100) : null);
+
+/* ── DERIVED: calculated indicators ── */
+D.ILE    = D.FD.map((v,i) => D.OCP[i] > 0 ? v/D.OCP[i]*100 : null);
+D.LA     = D.FD.map((v,i) => D.AT[i] > 0 ? (v+D.INV[i])/D.AT[i]*100 : null);
+D.ENC_REQ= D.OCP.map(v => v*0.02);  // 2% proxy
+D.ENC_COV= D.ENC.map((v,i) => D.ENC_REQ[i] > 0 ? v/D.ENC_REQ[i]*100 : null);
+D.CONC   = D.DPF.map((v,i) => D.OCP[i] > 0 ? v/D.OCP[i]*100 : null);
+D.APAL   = D.PAS.map((v,i) => D.PAT[i] > 0 ? v/D.PAT[i] : null);
+
+/* ════════════════════════════
+   PERIOD SELECTION
+   ════════════════════════════ */
+function getIndices() {
+  const sel = document.getElementById('periodSelect').value;
+  if (sel === '2023') return {start:0, end:11};
+  if (sel === '2024') return {start:12, end:23};
+  if (sel === '2025') return {start:24, end:35};
+  if (sel === 'last12') return {start:24, end:35};
+  return {start:0, end:35};
+}
+function slice(arr, s, e) { return arr.slice(s, e+1); }
+function fmtPeriod(p) { const [y,m]=p.split('-'); const MES=['Ene','Feb','Mar','Abr','May','Jun','Jul','Ago','Sep','Oct','Nov','Dic']; return MES[+m-1]+' '+y; }
+
+const FMT = new Intl.NumberFormat('es-EC', {maximumFractionDigits:0});
+const FMTK = v => v >= 1e6 ? (v/1e6).toFixed(2)+'M' : (v/1e3).toFixed(0)+'K';
+
+/* ════════════════════════════
+   CHART REGISTRY
+   ════════════════════════════ */
+const CHARTS = {};
+function makeOrUpdate(id, cfg) {
+  if (CHARTS[id]) { CHARTS[id].destroy(); }
+  const ctx = document.getElementById(id);
+  if (!ctx) return;
+  CHARTS[id] = new Chart(ctx, cfg);
+}
+
+const GRID_COLOR = 'rgba(31,46,74,0.7)';
+const TICK_COLOR = '#3f5580';
+const commonScales = (yFmt) => ({
+  x: { grid:{color:GRID_COLOR}, ticks:{color:TICK_COLOR, font:{size:9,family:'Space Mono'}, maxTicksLimit:8} },
+  y: { grid:{color:GRID_COLOR}, ticks:{color:TICK_COLOR, font:{size:9,family:'Space Mono'}, callback: yFmt || (v=>FMTK(v)), maxTicksLimit:5} }
+});
+
+/* ════════════════════════════
+   RENDER KPIs
+   ════════════════════════════ */
+function renderKPIs(s, e) {
+  const i = e; // latest index in range
+  const ip = i > 0 ? i-1 : i;
+
+  const ile    = D.ILE[i];
+  const la     = D.LA[i];
+  const encCov = D.ENC_COV[i];
+  const conc   = D.CONC[i];
+  const apal   = D.APAL[i];
+  const spr    = D.SPREAD_M[i];
+
+  function status(v, ok, warn) { return v >= ok ? 'ok' : v >= warn ? 'warn' : 'danger'; }
+  function delta(cur, prev, percent=true, invert=false) {
+    const d = cur - prev;
+    const sym = d >= 0 ? '▲' : '▼';
+    const cls = (d >= 0) === !invert ? 'up' : 'down';
+    return `<div class="kpi-delta ${cls}">${sym} ${Math.abs(percent ? d.toFixed(1)+'%' : d.toFixed(2))}</div>`;
+  }
+
+  const kpis = [
+    {
+      label:'Liquidez Estructural (ILE)',
+      val: ile.toFixed(1)+'%',
+      sub: 'FD / Oblig. con el Público',
+      threshold: 'Mín. SEPS: <span>14.00%</span>',
+      cls: status(ile, 18, 14),
+      dlt: delta(ile, D.ILE[ip]),
+    },
+    {
+      label:'Liquidez Ampliada',
+      val: la.toFixed(1)+'%',
+      sub: '(FD + Inversiones) / Activo',
+      threshold: 'Mín. ref.: <span>18.00%</span>',
+      cls: status(la, 25, 18),
+      dlt: delta(la, D.LA[ip]),
+    },
+    {
+      label:'Cobertura Encaje BCE',
+      val: encCov ? encCov.toFixed(0)+'%' : 'N/D',
+      sub: 'Encaje actual / Req. 2% OCP',
+      threshold: 'Req. estimado: <span>2% OCP</span>',
+      cls: encCov ? status(encCov, 110, 90) : 'warn',
+      dlt: encCov ? delta(encCov, D.ENC_COV[ip]) : '',
+    },
+    {
+      label:'Concentración DPF',
+      val: conc.toFixed(1)+'%',
+      sub: 'DPF / Oblig. con el Público',
+      threshold: 'Alerta: <span>> 80%</span>',
+      cls: conc < 70 ? 'ok' : conc < 80 ? 'warn' : 'danger',
+      dlt: delta(conc, D.CONC[ip], true, true),
+    },
+    {
+      label:'Apalancamiento',
+      val: apal.toFixed(2)+'x',
+      sub: 'Pasivos / Patrimonio',
+      threshold: 'Alerta: <span>> 10x</span>',
+      cls: apal < 8 ? 'ok' : apal < 10 ? 'warn' : 'danger',
+      dlt: delta(apal, D.APAL[ip], false, true),
+    },
+    {
+      label:'Spread Financiero',
+      val: spr ? spr.toFixed(1)+'%' : 'N/D',
+      sub: 'MNI mensual / Int. Ganados',
+      threshold: 'Mín. ref.: <span>40%</span>',
+      cls: spr ? status(spr, 50, 40) : 'warn',
+      dlt: spr ? delta(spr, D.SPREAD_M[ip]) : '',
+    },
+  ];
+
+  document.getElementById('kpiGrid').innerHTML = kpis.map(k => `
+    <div class="kpi-card ${k.cls}">
+      ${k.dlt}
+      <div class="kpi-label">${k.label}</div>
+      <div class="kpi-value">${k.val}</div>
+      <div class="kpi-sub">${k.sub}</div>
+      <div class="kpi-threshold">${k.threshold}</div>
+    </div>
+  `).join('');
+}
+
+/* ════════════════════════════
+   RENDER CHARTS
+   ════════════════════════════ */
+function renderCharts(s, e) {
+  const labels = slice(ALL_PERIODS, s, e).map(fmtPeriod);
+
+  // 1. Fondos Disponibles stacked
+  makeOrUpdate('chartFD', {
+    type:'bar',
+    data:{
+      labels,
+      datasets:[
+        { label:'Bancos', data: slice(D.BAN,s,e).map(v=>v/1000), backgroundColor:'rgba(61,127,255,0.75)', stack:'fd' },
+        { label:'Encaje BCE', data: slice(D.ENC,s,e).map(v=>v/1000), backgroundColor:'rgba(0,212,177,0.7)', stack:'fd' },
+        { label:'Caja', data: slice(D.CAJA,s,e).map(v=>v/1000), backgroundColor:'rgba(122,147,187,0.5)', stack:'fd' },
+      ]
+    },
+    options:{
+      responsive:true, maintainAspectRatio:false,
+      plugins:{ legend:{ labels:{color:'#7a93bb', font:{size:10,family:'Barlow'}} } },
+      scales:{ ...commonScales(), y:{...commonScales().y, stacked:true}, x:{...commonScales().x, stacked:true} }
+    }
+  });
+
+  // 2. Captaciones stacked
+  makeOrUpdate('chartCap', {
+    type:'bar',
+    data:{
+      labels,
+      datasets:[
+        { label:'Depósitos a Plazo', data: slice(D.DPF,s,e).map(v=>v/1000), backgroundColor:'rgba(240,166,35,0.7)', stack:'cap' },
+        { label:'Depósitos a la Vista', data: slice(D.DV,s,e).map(v=>v/1000), backgroundColor:'rgba(61,127,255,0.55)', stack:'cap' },
+      ]
+    },
+    options:{
+      responsive:true, maintainAspectRatio:false,
+      plugins:{ legend:{ labels:{color:'#7a93bb', font:{size:10,family:'Barlow'}} } },
+      scales:{ ...commonScales(), y:{...commonScales().y, stacked:true}, x:{...commonScales().x, stacked:true} }
+    }
+  });
+
+  // 3. ILE con umbral
+  const ileData = slice(D.ILE,s,e);
+  const threshold14 = ileData.map(()=>14);
+  makeOrUpdate('chartILE', {
+    type:'line',
+    data:{
+      labels,
+      datasets:[
+        {
+          label:'ILE (%)', data: ileData,
+          borderColor:'#00d4b1', backgroundColor:'rgba(0,212,177,0.08)',
+          borderWidth:2, pointRadius:2, fill:true, tension:0.3
+        },
+        {
+          label:'Mín. 14%', data: threshold14,
+          borderColor:'rgba(255,77,106,0.6)', borderWidth:1.5, borderDash:[5,4],
+          pointRadius:0, fill:false
+        },
+      ]
+    },
+    options:{
+      responsive:true, maintainAspectRatio:false,
+      plugins:{ legend:{ labels:{color:'#7a93bb', font:{size:10,family:'Barlow'}} } },
+      scales:{ ...commonScales(v=>v.toFixed(1)+'%') }
+    }
+  });
+
+  // 4. Spread mensual
+  const sprData = slice(D.SPREAD_M,s,e);
+  const thr40 = sprData.map(()=>40);
+  makeOrUpdate('chartSpread', {
+    type:'line',
+    data:{
+      labels,
+      datasets:[
+        {
+          label:'Spread MNI/IG', data: sprData,
+          borderColor:'#f0a623', backgroundColor:'rgba(240,166,35,0.08)',
+          borderWidth:2, pointRadius:2, fill:true, tension:0.3
+        },
+        {
+          label:'Mín. 40%', data: thr40,
+          borderColor:'rgba(255,77,106,0.5)', borderWidth:1.5, borderDash:[5,4],
+          pointRadius:0, fill:false
+        },
+      ]
+    },
+    options:{
+      responsive:true, maintainAspectRatio:false,
+      plugins:{ legend:{ labels:{color:'#7a93bb', font:{size:10,family:'Barlow'}} } },
+      scales:{ ...commonScales(v=>v.toFixed(0)+'%') }
+    }
+  });
+
+  // 5. Inversiones
+  makeOrUpdate('chartINV', {
+    type:'line',
+    data:{
+      labels,
+      datasets:[{
+        label:'Inversiones', data: slice(D.INV,s,e).map(v=>v/1000),
+        borderColor:'#3d7fff', backgroundColor:'rgba(61,127,255,0.1)',
+        borderWidth:2, pointRadius:2, fill:true, tension:0.4
+      }]
+    },
+    options:{
+      responsive:true, maintainAspectRatio:false,
+      plugins:{ legend:{ labels:{color:'#7a93bb', font:{size:10,family:'Barlow'}} } },
+      scales:{ ...commonScales() }
+    }
+  });
+
+  // 6. Obligaciones Financieras
+  makeOrUpdate('chartOF', {
+    type:'bar',
+    data:{
+      labels,
+      datasets:[{
+        label:'Oblig. Financieras', data: slice(D.OF,s,e).map(v=>v/1000),
+        backgroundColor:'rgba(255,77,106,0.5)', borderColor:'rgba(255,77,106,0.8)', borderWidth:1
+      }]
+    },
+    options:{
+      responsive:true, maintainAspectRatio:false,
+      plugins:{ legend:{ labels:{color:'#7a93bb', font:{size:10,family:'Barlow'}} } },
+      scales:{ ...commonScales() }
+    }
+  });
+
+  // 7. AT vs Cartera
+  makeOrUpdate('chartAT', {
+    type:'line',
+    data:{
+      labels,
+      datasets:[
+        {
+          label:'Activo Total', data: slice(D.AT,s,e).map(v=>v/1e6),
+          borderColor:'#00d4b1', backgroundColor:'rgba(0,212,177,0.06)',
+          borderWidth:2, pointRadius:1.5, fill:true, tension:0.3
+        },
+        {
+          label:'Cartera', data: slice(D.CAR,s,e).map(v=>v/1e6),
+          borderColor:'rgba(61,127,255,0.8)', backgroundColor:'rgba(61,127,255,0.05)',
+          borderWidth:2, pointRadius:1.5, fill:true, tension:0.3
+        }
+      ]
+    },
+    options:{
+      responsive:true, maintainAspectRatio:false,
+      plugins:{ legend:{ labels:{color:'#7a93bb', font:{size:10,family:'Barlow'}} } },
+      scales:{ ...commonScales(v=>v.toFixed(1)+'M') }
+    }
+  });
+
+  // 8. Apalancamiento
+  const apalData = slice(D.APAL,s,e);
+  const thr10 = apalData.map(()=>10);
+  makeOrUpdate('chartApal', {
+    type:'line',
+    data:{
+      labels,
+      datasets:[
+        {
+          label:'Apalancamiento (x)', data: apalData,
+          borderColor:'#c27bff', backgroundColor:'rgba(194,123,255,0.08)',
+          borderWidth:2, pointRadius:2, fill:true, tension:0.3
+        },
+        {
+          label:'Alerta 10x', data: thr10,
+          borderColor:'rgba(255,77,106,0.5)', borderWidth:1.5, borderDash:[5,4],
+          pointRadius:0, fill:false
+        }
+      ]
+    },
+    options:{
+      responsive:true, maintainAspectRatio:false,
+      plugins:{ legend:{ labels:{color:'#7a93bb', font:{size:10,family:'Barlow'}} } },
+      scales:{ ...commonScales(v=>v.toFixed(1)+'x') }
+    }
+  });
+}
+
+/* ════════════════════════════
+   BRECHA TABLE (último período)
+   ════════════════════════════ */
+function renderBrecha(i) {
+  // Proxy de plazos basado en cuentas disponibles
+  const fd = D.FD[i];
+  const enc = D.ENC[i];
+  const ban = D.BAN[i];
+  const inv = D.INV[i];
+  const dv = D.DV[i];
+  const dpf = D.DPF[i];
+  const of = D.OF[i];
+
+  // Activos líquidos por plazo
+  const rows = [
+    { plazo:'0 – 30 días',     activo: D.CAJA[i]+enc+ban,      pasivo: dv*0.15 + dpf*0.12 + of*0.12, tipo:'Inmediato' },
+    { plazo:'31 – 90 días',    activo: inv*0.25,                pasivo: dpf*0.18 + of*0.15, tipo:'Corto plazo' },
+    { plazo:'91 – 180 días',   activo: inv*0.30,                pasivo: dpf*0.22 + of*0.18, tipo:'Corto plazo' },
+    { plazo:'181 – 360 días',  activo: inv*0.30,                pasivo: dpf*0.28 + of*0.25, tipo:'Mediano plazo' },
+    { plazo:'> 360 días',      activo: inv*0.15,                pasivo: dpf*0.20 + of*0.30, tipo:'Largo plazo' },
+  ];
+
+  let totalA = 0, totalP = 0;
+  const html = rows.map(r => {
+    const gap = r.activo - r.pasivo;
+    const cls = gap >= 0 ? 'pos' : 'neg';
+    totalA += r.activo; totalP += r.pasivo;
+    return `<tr>
+      <td>${r.plazo}</td>
+      <td>${r.tipo}</td>
+      <td class="pos">$${FMT.format(Math.round(r.activo/1000))}K</td>
+      <td class="neg">$${FMT.format(Math.round(r.pasivo/1000))}K</td>
+      <td class="${cls}">${gap>=0?'+':''}$${FMT.format(Math.round(gap/1000))}K</td>
+    </tr>`;
+  }).join('');
+
+  const gapTotal = totalA - totalP;
+  document.getElementById('brechaTable').innerHTML = `
+    <thead><tr>
+      <th>Plazo</th><th>Tipo</th><th>Activos Líquidos</th><th>Pasivos Exigibles (est.)</th><th>Brecha Neta</th>
+    </tr></thead>
+    <tbody>${html}
+    <tr class="row-total">
+      <td colspan="2"><b>TOTAL ACUMULADO</b></td>
+      <td class="pos"><b>$${FMT.format(Math.round(totalA/1000))}K</b></td>
+      <td class="neg"><b>$${FMT.format(Math.round(totalP/1000))}K</b></td>
+      <td class="${gapTotal>=0?'pos':'neg'}"><b>${gapTotal>=0?'+':''}$${FMT.format(Math.round(gapTotal/1000))}K</b></td>
+    </tr></tbody>`;
+}
+
+/* ════════════════════════════
+   STATUS BAR
+   ════════════════════════════ */
+function renderStatus(i) {
+  const ile = D.ILE[i];
+  const la  = D.LA[i];
+  const apal = D.APAL[i];
+  const ileOK = ile >= 14;
+  const laOK  = la >= 18;
+  const apalOK= apal < 10;
+  const overall = ileOK && laOK && apalOK;
+  const per = ALL_PERIODS[i];
+
+  document.getElementById('statusBar').innerHTML = `
+    <div class="status-item">
+      <div class="status-dot" style="background:${overall?'var(--ok)':'var(--warn)'}"></div>
+      <b>ESTADO GENERAL: ${overall?'NORMAL':'MONITOREO'}</b>
+    </div>
+    <div class="status-divider"></div>
+    <div class="status-item"><div class="status-dot" style="background:${ileOK?'var(--ok)':'var(--danger)'}"></div>ILE ${ileOK?'OK':'BAJO UMBRAL'}</div>
+    <div class="status-divider"></div>
+    <div class="status-item"><div class="status-dot" style="background:${laOK?'var(--ok)':'var(--warn)'}"></div>Liq. Ampliada ${laOK?'OK':'MONIT.'}</div>
+    <div class="status-divider"></div>
+    <div class="status-item"><div class="status-dot" style="background:${apalOK?'var(--ok)':'var(--warn)'}"></div>Apalancamiento ${apalOK?'OK':'ALTO'}</div>
+    <div class="status-divider"></div>
+    <div class="status-item">
+      <div class="status-dot" style="background:var(--accent2)"></div>
+      Período: <b style="color:var(--accent);margin-left:4px">${fmtPeriod(per)}</b>
+    </div>
+    <div class="status-divider"></div>
+    <div class="status-item">Fuente: <b style="color:var(--txt);margin-left:4px">ESTADOS FINANCIEROS SEPS · SFPS</b></div>
+  `;
+}
+
+/* ════════════════════════════
+   MASTER RENDER
+   ════════════════════════════ */
+function renderAll() {
+  const {start:s, end:e} = getIndices();
+  renderKPIs(s, e);
+  renderCharts(s, e);
+  renderBrecha(e);
+  renderStatus(e);
+}
+
+// Init
+Chart.defaults.color = '#7a93bb';
+Chart.defaults.font.family = 'Barlow';
+renderAll();
+</script>
+</body>
+</html>

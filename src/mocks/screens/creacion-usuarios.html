@@ -1,0 +1,497 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <title>Creación de Usuarios</title>
+  <link rel="stylesheet" href="shared.css">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+  <style>
+    .strength-bar { height: 4px; border-radius: 2px; background: #e8edf4; margin-top: 5px; overflow: hidden; }
+    .strength-fill { height: 100%; width: 0%; border-radius: 2px; transition: width 0.3s, background 0.3s; }
+    .strength-label { font-size: 10px; color: var(--text-muted); margin-top: 3px; }
+
+    .perm-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+    .perm-item {
+      display: flex; align-items: center; gap: 8px;
+      padding: 8px 10px; border-radius: 5px;
+      border: 1px solid var(--border); background: #f8fafc;
+      cursor: pointer; transition: border-color 0.15s, background 0.15s;
+      user-select: none;
+    }
+    .perm-item:hover { border-color: var(--accent); background: var(--accent-dim); }
+    .perm-item input[type="checkbox"] { accent-color: var(--accent); width: 14px; height: 14px; }
+    .perm-item label { font-size: 11.5px; color: var(--text); cursor: pointer; }
+
+    .users-table { width: 100%; border-collapse: collapse; }
+    .users-table th {
+      padding: 9px 14px; text-align: left; font-size: 10px;
+      text-transform: uppercase; letter-spacing: 0.07em;
+      color: var(--text-muted); border-bottom: 1px solid var(--border);
+      font-weight: 600; background: #f8fafc;
+    }
+    .users-table td {
+      padding: 10px 14px; font-size: 12px; color: var(--text);
+      border-bottom: 1px solid #f2f4f8; vertical-align: middle;
+    }
+    .users-table tr:last-child td { border-bottom: none; }
+    .users-table tr:hover td { background: #fafbfd; }
+
+    .user-avatar {
+      width: 28px; height: 28px; border-radius: 50%;
+      background: linear-gradient(135deg, var(--accent-blue), var(--accent));
+      display: inline-flex; align-items: center; justify-content: center;
+      font-size: 11px; font-weight: 600; color: white;
+      flex-shrink: 0;
+    }
+
+    .role-badge {
+      display: inline-block; padding: 2px 8px; border-radius: 20px;
+      font-size: 10.5px; font-weight: 500;
+    }
+    .role-admin { background: oklch(0.60 0.18 240 / 0.1); color: oklch(0.45 0.16 240); }
+    .role-cajero { background: var(--accent-dim); color: oklch(0.42 0.14 162); }
+    .role-supervisor { background: oklch(0.72 0.15 75 / 0.12); color: oklch(0.50 0.13 75); }
+
+    .tab-bar { display: flex; gap: 0; border-bottom: 2px solid var(--border); margin-bottom: 20px; }
+    .tab {
+      padding: 10px 18px; font-size: 12.5px; font-weight: 500;
+      color: var(--text-muted); cursor: pointer;
+      border-bottom: 2px solid transparent; margin-bottom: -2px;
+      transition: color 0.15s, border-color 0.15s;
+    }
+    .tab:hover { color: var(--text); }
+    .tab.active { color: var(--accent); border-bottom-color: var(--accent); }
+  </style>
+</head>
+<body>
+<div class="page">
+
+  <!-- Page bar -->
+  <div class="page-bar">
+    <div>
+      <div class="page-bar-title">Creación de Usuarios</div>
+      <div class="page-bar-path"><span>Mantenimiento</span><span>›</span><span>Creación de Usuarios</span></div>
+    </div>
+  </div>
+
+  <div class="page-content">
+
+    <!-- Toolbar -->
+    <div class="toolbar">
+      <button class="btn btn-secondary" onclick="nuevoUsuario()"><i class="fas fa-plus"></i> Nuevo</button>
+      <button class="btn btn-primary" onclick="guardarUsuario()"><i class="fas fa-save"></i> Guardar</button>
+      <button class="btn btn-secondary" onclick="modoModificar()"><i class="fas fa-edit"></i> Modificar</button>
+      <div class="toolbar-sep"></div>
+      <button class="btn btn-danger" onclick="eliminarUsuario()"><i class="fas fa-trash"></i> Eliminar</button>
+      <div id="toast" class="toast" style="margin-left:auto"></div>
+    </div>
+
+    <!-- Form card -->
+    <div class="card">
+      <div class="card-header">
+        <div class="card-header-icon"><i class="fas fa-user-plus"></i></div>
+        <div>
+          <div class="card-header-title">Datos del Usuario</div>
+          <div class="card-header-sub">Complete la información personal, credenciales y permisos</div>
+        </div>
+        <div style="margin-left:auto;font-family:var(--font-mono);font-size:11px;color:var(--text-muted)" id="user-id-display"></div>
+      </div>
+
+      <div class="card-body">
+        <div class="tab-bar">
+          <div class="tab active" onclick="showTab('tab-info', this)">Información</div>
+          <div class="tab" onclick="showTab('tab-cred', this)">Credenciales</div>
+          <div class="tab" onclick="showTab('tab-perms', this)">Permisos</div>
+        </div>
+
+        <form id="form" onsubmit="return false">
+
+          <!-- TAB: Información -->
+          <div id="tab-info">
+            <div style="display:flex;gap:24px;align-items:flex-start">
+
+              <!-- Photo -->
+              <div style="flex-shrink:0">
+                <div style="font-size:11px;font-weight:500;color:var(--text-label);margin-bottom:6px">Fotografía</div>
+                <div class="photo-box" id="photo-box" title="Clic para cargar fotografía">
+                  <i class="fas fa-camera"></i>
+                  <span>CARGAR</span>
+                  <input type="file" id="foto" accept="image/*">
+                </div>
+                <div style="font-size:9.5px;color:var(--text-muted);text-align:center;margin-top:4px">Foto pasaporte</div>
+              </div>
+
+              <div style="flex:1">
+                <div class="form-section" style="margin-top:0">Información Personal</div>
+                <div class="form-grid">
+                  <div class="col-6 field">
+                    <label>Nombres <span class="req">*</span></label>
+                    <input type="text" id="nombres" placeholder="Nombres completos">
+                  </div>
+                  <div class="col-6 field">
+                    <label>Apellidos <span class="req">*</span></label>
+                    <input type="text" id="apellidos" placeholder="Apellidos completos">
+                  </div>
+                  <div class="col-6 field">
+                    <label>Cargo <span class="req">*</span></label>
+                    <input type="text" id="cargo" placeholder="Ej. Cajero, Tesorero">
+                  </div>
+                  <div class="col-6 field">
+                    <label>Función <span class="req">*</span></label>
+                    <select id="funcion">
+                      <option value="">Seleccione...</option>
+                      <option>Administrador</option>
+                      <option>Tesorero</option>
+                      <option>Cajero</option>
+                      <option>Supervisor</option>
+                      <option>Auditor</option>
+                      <option>Consulta</option>
+                    </select>
+                  </div>
+                </div>
+
+                <div class="form-section">Contacto y Asignación</div>
+                <div class="form-grid">
+                  <div class="col-6 field">
+                    <label>Agencia asignada <span class="req">*</span></label>
+                    <select id="agencia">
+                      <option value="">Seleccione...</option>
+                      <option>Cuenca Norte</option><option>Cuenca Sur</option><option>Azogues</option>
+                      <option>Gualaceo</option><option>Loja</option><option>Guayaquil</option>
+                      <option>Quito Centro</option><option>Quito Norte</option><option>Riobamba</option>
+                      <option>Ambato</option>
+                    </select>
+                  </div>
+                  <div class="col-6 field">
+                    <label>Correo electrónico <span class="req">*</span></label>
+                    <input type="email" id="email" placeholder="usuario@cooperativa.fin.ec">
+                  </div>
+                  <div class="col-4 field">
+                    <label>IP asignada</label>
+                    <input type="text" id="ip" placeholder="192.168.X.X" style="font-family:var(--font-mono)">
+                  </div>
+                  <div class="col-4 field">
+                    <label>Celular</label>
+                    <input type="tel" id="celular" placeholder="09X XXX XXXX">
+                  </div>
+                  <div class="col-4 field">
+                    <label>Fecha de creación</label>
+                    <input type="date" id="fecha_creacion" readonly>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div class="form-section">Documentación</div>
+            <div style="display:flex;align-items:center;gap:12px">
+              <button type="button" class="btn btn-secondary" onclick="document.getElementById('nombramiento').click()">
+                <i class="fas fa-upload"></i> Cargar nombramiento (PDF)
+              </button>
+              <input type="file" id="nombramiento" accept=".pdf" style="display:none">
+              <div id="nom-display" style="font-size:11.5px;color:var(--text-muted)">Ningún archivo seleccionado</div>
+            </div>
+          </div>
+
+          <!-- TAB: Credenciales -->
+          <div id="tab-cred" style="display:none">
+            <div class="form-section" style="margin-top:0">Acceso al Sistema</div>
+            <div class="form-grid">
+              <div class="col-6 field">
+                <label>Nombre de usuario <span class="req">*</span></label>
+                <input type="text" id="username" placeholder="usuario.nombre" autocomplete="off">
+              </div>
+              <div class="col-6 field">
+                <label>Estado de cuenta</label>
+                <select id="estado_cuenta">
+                  <option value="activo">Activo</option>
+                  <option value="inactivo">Inactivo</option>
+                  <option value="bloqueado">Bloqueado</option>
+                </select>
+              </div>
+              <div class="col-6 field">
+                <label>Contraseña <span class="req">*</span></label>
+                <input type="password" id="password" placeholder="••••••••" autocomplete="new-password" oninput="checkStrength(this.value)">
+                <div class="strength-bar"><div class="strength-fill" id="strength-fill"></div></div>
+                <div class="strength-label" id="strength-label">Ingrese contraseña</div>
+              </div>
+              <div class="col-6 field">
+                <label>Confirmar contraseña <span class="req">*</span></label>
+                <input type="password" id="password2" placeholder="••••••••" autocomplete="new-password">
+              </div>
+              <div class="col-12 field">
+                <label>Fecha de expiración de contraseña</label>
+                <input type="date" id="fecha_expira">
+                <span class="field-hint">Dejar vacío para usar la política global (90 días)</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- TAB: Permisos -->
+          <div id="tab-perms" style="display:none">
+            <div class="form-section" style="margin-top:0">Módulos con Acceso</div>
+            <div class="perm-grid" id="perm-grid">
+              <!-- Rendered by JS -->
+            </div>
+            <div style="margin-top:16px;padding:12px 14px;background:#f8fafc;border-radius:6px;border:1px solid var(--border);font-size:11.5px;color:var(--text-muted)">
+              <i class="fas fa-info-circle" style="color:var(--accent-blue);margin-right:6px"></i>
+              Los permisos también están sujetos a la función asignada al usuario. Un usuario con rol <strong>Consulta</strong> solo tendrá acceso de lectura independientemente de los módulos seleccionados.
+            </div>
+          </div>
+
+        </form>
+      </div>
+    </div>
+
+    <!-- Registered users table -->
+    <div class="card">
+      <div class="card-header">
+        <div class="card-header-icon" style="background:oklch(0.60 0.18 240/0.12);color:var(--accent-blue)"><i class="fas fa-users"></i></div>
+        <div>
+          <div class="card-header-title">Usuarios Registrados</div>
+          <div class="card-header-sub" id="users-count">0 usuarios en el sistema</div>
+        </div>
+        <div style="margin-left:auto">
+          <input type="text" id="search" placeholder="Buscar usuario..." oninput="filtrarUsuarios(this.value)"
+            style="padding:6px 10px;border:1px solid var(--border);border-radius:5px;font-size:12px;font-family:var(--font-mono);outline:none;color:var(--text);width:180px">
+        </div>
+      </div>
+      <div style="overflow-x:auto">
+        <table class="users-table">
+          <thead>
+            <tr>
+              <th>Usuario</th>
+              <th>Cargo</th>
+              <th>Agencia</th>
+              <th>Función</th>
+              <th>Estado</th>
+              <th>Fecha</th>
+              <th style="text-align:center">Acciones</th>
+            </tr>
+          </thead>
+          <tbody id="users-body">
+            <tr><td colspan="7" style="padding:24px;text-align:center;color:var(--text-muted)">Sin usuarios registrados</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+  </div><!-- end page-content -->
+</div><!-- end page -->
+
+<script>
+// ── Init ──
+const hoy = new Date().toISOString().split('T')[0];
+document.getElementById('fecha_creacion').value = hoy;
+
+// ── Tabs ──
+function showTab(id, el) {
+  ['tab-info','tab-cred','tab-perms'].forEach(t => document.getElementById(t).style.display = 'none');
+  document.getElementById(id).style.display = 'block';
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  el.classList.add('active');
+}
+
+// ── Photo ──
+const photoInput = document.getElementById('foto');
+const photoBox = document.getElementById('photo-box');
+photoInput.addEventListener('change', function(e) {
+  if(e.target.files && e.target.files[0]) {
+    const reader = new FileReader();
+    reader.onload = ev => {
+      let img = photoBox.querySelector('img');
+      if(!img) { img = document.createElement('img'); photoBox.appendChild(img); }
+      img.src = ev.target.result;
+      photoBox.querySelector('i').style.display = 'none';
+      photoBox.querySelector('span').style.display = 'none';
+    };
+    reader.readAsDataURL(e.target.files[0]);
+  }
+});
+
+// ── Nombramiento ──
+document.getElementById('nombramiento').addEventListener('change', function(e) {
+  document.getElementById('nom-display').textContent = e.target.files[0] ? '📄 ' + e.target.files[0].name : 'Ningún archivo seleccionado';
+});
+
+// ── Password strength ──
+function checkStrength(val) {
+  const fill = document.getElementById('strength-fill');
+  const label = document.getElementById('strength-label');
+  let score = 0;
+  if(val.length >= 8) score++;
+  if(/[A-Z]/.test(val)) score++;
+  if(/[0-9]/.test(val)) score++;
+  if(/[^A-Za-z0-9]/.test(val)) score++;
+  const levels = [
+    {w:'0%', c:'', t:'Ingrese contraseña'},
+    {w:'25%', c:'oklch(0.60 0.18 15)', t:'Débil'},
+    {w:'50%', c:'var(--accent-amber)', t:'Regular'},
+    {w:'75%', c:'var(--accent-blue)', t:'Buena'},
+    {w:'100%', c:'var(--accent)', t:'Muy segura'},
+  ];
+  const lvl = val.length === 0 ? levels[0] : levels[Math.min(score, 4)];
+  fill.style.width = lvl.w; fill.style.background = lvl.c; label.textContent = lvl.t;
+}
+
+// ── Permissions ──
+const PERMS = [
+  'Mantenimiento','Backoffice','Gestión de Riesgo','Front-Office',
+  'Reportes','Dashboard de Agencias','Dashboard de Cupos',
+  'Flujo de Caja','Control de Liquidez','Administración','Auditoría','Configuración'
+];
+const permGrid = document.getElementById('perm-grid');
+PERMS.forEach(p => {
+  const div = document.createElement('div');
+  div.className = 'perm-item';
+  const id = 'perm-' + p.replace(/\s/g,'_');
+  div.innerHTML = `<input type="checkbox" id="${id}"><label for="${id}">${p}</label>`;
+  div.addEventListener('click', e => { if(e.target.tagName!=='INPUT') div.querySelector('input').click(); });
+  permGrid.appendChild(div);
+});
+
+// ── Users data ──
+let usuarios = [];
+let editingIndex = -1;
+
+function toast(msg, ok=true) {
+  const t = document.getElementById('toast');
+  t.className = `toast ${ok ? 'toast-ok' : 'toast-err'} show`;
+  t.innerHTML = `<i class="fas fa-${ok?'check':'exclamation'}-circle"></i> ${msg}`;
+  setTimeout(() => t.className = 'toast', 3000);
+}
+
+function nuevoUsuario() {
+  editingIndex = -1;
+  document.getElementById('form').reset();
+  document.getElementById('fecha_creacion').value = hoy;
+  document.getElementById('nom-display').textContent = 'Ningún archivo seleccionado';
+  document.getElementById('user-id-display').textContent = '';
+  const img = photoBox.querySelector('img');
+  if(img) img.remove();
+  photoBox.querySelector('i').style.display = '';
+  photoBox.querySelector('span').style.display = '';
+  checkStrength('');
+  showTab('tab-info', document.querySelector('.tab'));
+}
+
+function guardarUsuario() {
+  const nom = document.getElementById('nombres').value.trim();
+  const ape = document.getElementById('apellidos').value.trim();
+  const usr = document.getElementById('username').value.trim();
+  if(!nom || !ape) { toast('Complete nombres y apellidos.', false); return; }
+  if(!usr) { toast('Ingrese un nombre de usuario.', false); return; }
+  const pass = document.getElementById('password').value;
+  const pass2 = document.getElementById('password2').value;
+  if(pass && pass !== pass2) { toast('Las contraseñas no coinciden.', false); return; }
+
+  const u = {
+    nombres: nom,
+    apellidos: ape,
+    cargo: document.getElementById('cargo').value,
+    agencia: document.getElementById('agencia').value || '—',
+    funcion: document.getElementById('funcion').value || '—',
+    username: usr,
+    email: document.getElementById('email').value,
+    estado: document.getElementById('estado_cuenta').value,
+    fecha: hoy,
+    initials: (nom[0]||'') + (ape[0]||'')
+  };
+
+  if(editingIndex >= 0) {
+    usuarios[editingIndex] = u;
+    toast('Usuario modificado correctamente.');
+  } else {
+    usuarios.push(u);
+    toast('Usuario guardado correctamente.');
+  }
+  renderTabla();
+  nuevoUsuario();
+}
+
+function modoModificar() {
+  if(editingIndex < 0) { toast('Seleccione un usuario de la tabla primero.', false); return; }
+  toast('Modo edición activo — modifique y guarde.');
+}
+
+function eliminarUsuario() {
+  if(editingIndex < 0) { toast('Seleccione un usuario de la tabla.', false); return; }
+  usuarios.splice(editingIndex, 1);
+  editingIndex = -1;
+  document.getElementById('user-id-display').textContent = '';
+  renderTabla();
+  toast('Usuario eliminado.');
+}
+
+function cargarUsuario(i) {
+  const u = usuarios[i];
+  editingIndex = i;
+  document.getElementById('nombres').value = u.nombres;
+  document.getElementById('apellidos').value = u.apellidos;
+  document.getElementById('cargo').value = u.cargo;
+  document.getElementById('agencia').value = u.agencia;
+  document.getElementById('funcion').value = u.funcion;
+  document.getElementById('username').value = u.username;
+  document.getElementById('email').value = u.email;
+  document.getElementById('estado_cuenta').value = u.estado;
+  document.getElementById('user-id-display').textContent = `ID: USR-${String(i+1).padStart(4,'0')}`;
+  showTab('tab-info', document.querySelector('.tab'));
+  toast('Usuario cargado para edición.');
+}
+
+const estadoLabel = {activo:'Activo',inactivo:'Inactivo',bloqueado:'Bloqueado'};
+const estadoStyle = {activo:'pill-ok',inactivo:'pill-warn',bloqueado:'toast-err'};
+const fnColors = {Administrador:'role-admin',Cajero:'role-cajero',Supervisor:'role-supervisor'};
+
+function renderTabla(data) {
+  const body = document.getElementById('users-body');
+  const list = data || usuarios;
+  document.getElementById('users-count').textContent = `${list.length} usuario${list.length!==1?'s':''} en el sistema`;
+  body.innerHTML = '';
+  if(!list.length) {
+    body.innerHTML = '<tr><td colspan="7" style="padding:24px;text-align:center;color:var(--text-muted)">Sin usuarios registrados</td></tr>';
+    return;
+  }
+  list.forEach((u,i) => {
+    const realIdx = data ? usuarios.indexOf(u) : i;
+    const tr = document.createElement('tr');
+    tr.style.cursor = 'pointer';
+    tr.onclick = () => cargarUsuario(realIdx);
+    tr.innerHTML = `
+      <td>
+        <div style="display:flex;align-items:center;gap:8px">
+          <div class="user-avatar">${u.initials}</div>
+          <div>
+            <div style="font-weight:500">${u.nombres} ${u.apellidos}</div>
+            <div style="font-size:10.5px;color:var(--text-muted);font-family:var(--font-mono)">${u.username}</div>
+          </div>
+        </div>
+      </td>
+      <td>${u.cargo||'—'}</td>
+      <td>${u.agencia}</td>
+      <td><span class="role-badge ${fnColors[u.funcion]||'role-cajero'}">${u.funcion}</span></td>
+      <td><span class="status-pill pill-ok" style="font-size:10.5px">${estadoLabel[u.estado]||u.estado}</span></td>
+      <td style="font-family:var(--font-mono);font-size:11px">${u.fecha}</td>
+      <td style="text-align:center">
+        <button class="btn btn-secondary" style="padding:4px 9px;font-size:11px" onclick="event.stopPropagation();cargarUsuario(${realIdx})"><i class="fas fa-pen"></i></button>
+        <button class="btn btn-danger" style="padding:4px 9px;font-size:11px" onclick="event.stopPropagation();confirmDelete(${realIdx})"><i class="fas fa-trash"></i></button>
+      </td>
+    `;
+    body.appendChild(tr);
+  });
+}
+
+function confirmDelete(i) {
+  editingIndex = i;
+  eliminarUsuario();
+}
+
+function filtrarUsuarios(q) {
+  const lower = q.toLowerCase();
+  const filtered = usuarios.filter(u =>
+    (u.nombres+' '+u.apellidos+u.username+u.agencia).toLowerCase().includes(lower)
+  );
+  renderTabla(filtered);
+}
+</script>
+</body>
+</html>

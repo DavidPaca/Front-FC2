@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <title>Bóvedas Transportadoras</title>
+  <style>
+    body {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 100vh; /* Ajuste para evitar el desbordamiento */
+      margin: 0;
+      font-family: Arial, sans-serif;
+      background-color: #ecf0f1;
+    }
+    .form-container {
+      background-color: #fff;
+      padding: 40px;
+      border-radius: 8px;
+      box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+      width: 400px;
+      margin: 20px; /* Añadido margen para espacio en monitores pequeños */
+    }
+    .form-container h2 {
+      margin-bottom: 20px;
+      color: #2c3e50;
+      text-align: center;
+    }
+    .form-container label {
+      display: block;
+      margin: 10px 0 5px;
+      font-weight: bold;
+    }
+    .form-container input {
+      width: 100%;
+      padding: 10px;
+      margin-bottom: 15px;
+      border: 1px solid #bdc3c7;
+      border-radius: 4px;
+    }
+    .form-container button {
+      width: 100%;
+      padding: 10px;
+      background-color: #2c3e50;
+      color: white;
+      border: none;
+      border-radius: 4px;
+      cursor: pointer;
+    }
+    .form-container button:hover {
+      background-color: #34495e;
+    }
+  </style>
+</head>
+<body>
+  <div class="form-container">
+    <h2>Bóvedas Transportadoras</h2>
+    <form>
+      <label for="oficina">Nombre oficina:</label>
+      <input type="text" id="oficina" name="oficina" required>
+
+      <label for="codigo">Código de bóveda:</label>
+      <input type="text" id="codigo" name="codigo" required>
+
+      <label for="cupo_superior">Cupo superior:</label>
+      <input type="number" id="cupo_superior" name="cupo_superior" required>
+
+      <label for="cupo_inferior">Cupo inferior:</label>
+      <input type="number" id="cupo_inferior" name="cupo_inferior" required>
+
+      <label for="responsable">Responsable:</label>
+      <input type="text" id="responsable" name="responsable" required>
+
+      <label for="persona_cargo_etv">Persona a cargo ETV:</label>
+      <input type="text" id="persona_cargo_etv" name="persona_cargo_etv" required>
+
+      <label for="numero_contacto">Número de contacto:</label>
+      <input type="tel" id="numero_contacto" name="numero_contacto" required>
+
+      <button type="submit">Guardar Transportadora</button>
+    </form>
+  </div>
+</body>
+</html>

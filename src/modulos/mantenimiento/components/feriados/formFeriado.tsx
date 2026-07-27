@@ -193,7 +193,7 @@ const FormFeriado: React.FC<FormFeriadoProps> = ({ data, onClose, onSave }) => {
                                         mode="multiple"
                                         showSearch
                                         placeholder="Busque y seleccione las agencias..."
-                                        className="w-full min-h-10 h-auto rounded-lg"
+                                        className="h-10 w-full rounded-lg"
                                         allowClear
                                         filterOption={(input, option) =>
                                             (option?.children as unknown as string)

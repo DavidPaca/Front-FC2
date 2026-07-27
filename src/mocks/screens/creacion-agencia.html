@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <title>Creación de Agencia</title>
+  <link rel="stylesheet" href="shared.css">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+</head>
+<body>
+<div class="page">
+  <div class="page-bar">
+    <div>
+      <div class="page-bar-title">Creación de Agencia / Sucursal</div>
+      <div class="page-bar-path"><span>Mantenimiento</span><span>›</span><span>Creación de Agencia</span></div>
+    </div>
+  </div>
+  <div class="page-content">
+    <div class="toolbar">
+      <button class="btn btn-secondary" onclick="limpiar()"><i class="fas fa-plus"></i> Nuevo</button>
+      <button class="btn btn-primary" onclick="guardar()"><i class="fas fa-save"></i> Guardar</button>
+      <button class="btn btn-secondary"><i class="fas fa-edit"></i> Modificar</button>
+      <div class="toolbar-sep"></div>
+      <button class="btn btn-danger"><i class="fas fa-trash"></i> Eliminar</button>
+      <div id="toast" class="toast" style="margin-left:auto"></div>
+    </div>
+
+    <div class="card">
+      <div class="card-header">
+        <div class="card-header-icon"><i class="fas fa-building"></i></div>
+        <div>
+          <div class="card-header-title">Datos de la Agencia</div>
+          <div class="card-header-sub">Complete todos los campos obligatorios</div>
+        </div>
+      </div>
+      <div class="card-body">
+        <form id="form" onsubmit="return false">
+
+          <div class="form-section">Identificación</div>
+          <div class="form-grid">
+            <div class="col-8 field">
+              <label>Nombre de la agencia / sucursal <span class="req">*</span></label>
+              <input type="text" id="nombre" placeholder="Ej. Agencia Centro Cuenca">
+            </div>
+            <div class="col-4 field">
+              <label>Código interno <span class="req">*</span></label>
+              <input type="text" id="codigo" placeholder="Ej. AGC-001">
+            </div>
+            <div class="col-12 field">
+              <label>Dirección <span class="req">*</span></label>
+              <textarea id="direccion" placeholder="Calle, número, sector..."></textarea>
+            </div>
+            <div class="col-6 field">
+              <label>Horario de atención</label>
+              <input type="text" id="horario" value="08:00 a 17:00" readonly>
+            </div>
+            <div class="col-6 field">
+              <label>Num de bóvedas <span class="req">*</span></label>
+              <input type="number" id="bovedas" placeholder="0" min="0">
+            </div>
+          </div>
+
+          <div class="form-section">Ubicación</div>
+          <div class="form-grid">
+            <div class="col-4 field">
+              <label>Provincia <span class="req">*</span></label>
+              <select id="provincia"><option value="">Seleccione...</option></select>
+            </div>
+            <div class="col-4 field">
+              <label>Cantón <span class="req">*</span></label>
+              <select id="canton" disabled><option value="">Seleccione...</option></select>
+            </div>
+            <div class="col-4 field">
+              <label>Ciudad <span class="req">*</span></label>
+              <select id="ciudad" disabled><option value="">Seleccione...</option></select>
+            </div>
+          </div>
+
+          <div class="form-section">Responsable</div>
+          <div class="form-grid">
+            <div class="col-6 field">
+              <label>Nombre del responsable <span class="req">*</span></label>
+              <input type="text" id="responsable" placeholder="Nombres y apellidos">
+            </div>
+            <div class="col-3 field">
+              <label>Número celular <span class="req">*</span></label>
+              <input type="tel" id="celular" placeholder="09X XXX XXXX">
+            </div>
+            <div class="col-3 field">
+              <label>Número IP <span class="req">*</span></label>
+              <input type="text" id="ip" placeholder="192.168.X.X">
+            </div>
+          </div>
+
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+const ubicaciones = {"Azuay":{"Cuenca":["Cuenca","Gualaceo","Paute"],"Girón":["Girón","Santa Isabel"],"Paute":["Paute","El Pan"]},"Bolívar":{"Guaranda":["Guaranda","Chillanes"]},"Cañar":{"Azogues":["Azogues","La Troncal"],"Biblián":["Biblián","Cañar"]},"Chimborazo":{"Riobamba":["Riobamba","Alausí"]},"Cotopaxi":{"Latacunga":["Latacunga","Pujilí"]},"El Oro":{"Machala":["Machala","Pasaje"]},"Esmeraldas":{"Esmeraldas":["Esmeraldas","Atacames"]},"Guayas":{"Guayaquil":["Guayaquil","Daule","Samborondón"],"Milagro":["Milagro","Naranjito"]},"Imbabura":{"Ibarra":["Ibarra","Otavalo"]},"Loja":{"Loja":["Loja","Saraguro","Catamayo"]},"Manabí":{"Portoviejo":["Portoviejo","Manta"],"Manta":["Manta","Montecristi"]},"Pichincha":{"Quito":["Quito","Cumbayá","Sangolquí"],"Rumiñahui":["Sangolquí","Amaguaña"]},"Tungurahua":{"Ambato":["Ambato","Baños de Agua Santa"]}};
+
+const prov = document.getElementById('provincia');
+const cant = document.getElementById('canton');
+const ciud = document.getElementById('ciudad');
+
+Object.keys(ubicaciones).sort().forEach(p => {
+  const o = document.createElement('option'); o.value = p; o.textContent = p; prov.appendChild(o);
+});
+
+prov.addEventListener('change', function() {
+  cant.innerHTML = '<option value="">Seleccione...</option>';
+  ciud.innerHTML = '<option value="">Seleccione...</option>';
+  cant.disabled = !this.value; ciud.disabled = true;
+  if(this.value) Object.keys(ubicaciones[this.value]).sort().forEach(c => {
+    const o = document.createElement('option'); o.value = c; o.textContent = c; cant.appendChild(o);
+  });
+});
+
+cant.addEventListener('change', function() {
+  ciud.innerHTML = '<option value="">Seleccione...</option>';
+  ciud.disabled = !this.value;
+  if(this.value && prov.value) (ubicaciones[prov.value][this.value]||[]).forEach(c => {
+    const o = document.createElement('option'); o.value = c; o.textContent = c; ciud.appendChild(o);
+  });
+});
+
+function limpiar() { document.getElementById('form').reset(); cant.disabled=true; ciud.disabled=true; }
+
+function guardar() {
+  const t = document.getElementById('toast');
+  if(!document.getElementById('nombre').value) {
+    t.className='toast toast-err show'; t.innerHTML='<i class="fas fa-exclamation-circle"></i> Complete los campos obligatorios.';
+    setTimeout(()=>t.className='toast',3000); return;
+  }
+  t.className='toast toast-ok show'; t.innerHTML='<i class="fas fa-check-circle"></i> Agencia guardada correctamente.';
+  setTimeout(()=>t.className='toast',3000);
+}
+</script>
+</body>
+</html>

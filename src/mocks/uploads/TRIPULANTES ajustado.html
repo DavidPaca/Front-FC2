@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <title>Mantenimiento de Tripulantes</title>
+  <style>
+    body {
+      margin: 0;
+      padding: 20px;
+      font-family: Arial, sans-serif;
+      background-color: #ecf0f1;
+      display: flex;
+      justify-content: center;
+      align-items: flex-start;
+      height: 100vh;
+    }
+    .form-container {
+      background-color: #fff;
+      padding: 30px;
+      border-radius: 10px;
+      box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+      width: 500px;
+      position: relative;
+    }
+    .form-container h2 {
+      text-align: center;
+      color: #2c3e50;
+      margin-bottom: 20px;
+    }
+    label {
+      display: block;
+      margin: 10px 0 5px;
+      font-weight: bold;
+    }
+    input[type="text"],
+    input[type="date"],
+    input[type="datetime-local"],
+    select {
+      width: 100%;
+      padding: 10px;
+      border: 1px solid #bdc3c7;
+      border-radius: 4px;
+      margin-bottom: 15px;
+    }
+    input[type="datetime-local"][readonly] {
+      background-color: #f0f0f0;
+      cursor: not-allowed;
+    }
+    .foto-container {
+      position: absolute;
+      top: 30px;
+      right: 30px;
+      width: 100px;
+      height: 120px;
+      border: 1px solid #ccc;
+      background-color: #f8f8f8;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 5px;
+      box-sizing: border-box;
+    }
+    .foto-container input[type="file"] {
+      width: 90px;
+      font-size: 10px;
+    }
+    .button-group {
+      display: flex;
+      justify-content: space-between;
+      margin-top: 20px;
+    }
+    button {
+      width: 48%;
+      padding: 10px;
+      background-color: #2c3e50;
+      color: white;
+      border: none;
+      border-radius: 4px;
+      cursor: pointer;
+    }
+    button:hover {
+      background-color: #34495e;
+    }
+  </style>
+</head>
+<body>
+  <div class="form-container">
+    <h2>Mantenimiento de Tripulantes</h2>
+
+    <div class="foto-container">
+      <label style="font-size: 12px;">Fotografía</label>
+      <input type="file" accept="image/*">
+    </div>
+
+    <form>
+      <label for="fecha">Fecha:</label>
+      <input type="date" id="fecha" name="fecha" required>
+
+      <label for="fecha_registro">Fecha de registro en el sistema:</label>
+      <input type="datetime-local" id="fecha_registro" name="fecha_registro" readonly>
+      
+      <label for="fecha_caducidad">Fecha de caducidad:</label>
+      <input type="date" id="fecha_caducidad" name="fecha_caducidad" required>
+
+      <label for="empresa">Empresa:</label>
+      <input type="text" id="empresa" name="empresa" required>
+
+      <label for="nombres">Nombres:</label>
+      <input type="text" id="nombres" name="nombres" required>
+
+      <label for="apellidos">Apellidos:</label>
+      <input type="text" id="apellidos" name="apellidos" required>
+
+      <label for="blindado">No. blindado:</label>
+      <input type="text" id="blindado" name="blindado" required>
+
+      <label for="codigo_remision">Código remisión / envío:</label>
+      <input type="text" id="codigo_remision" name="codigo_remision" required>
+
+      <label for="agencia">Agencia destinataria:</label>
+      <select id="agencia" name="agencia" required>
+        <option value="">Seleccione una agencia</option>
+        <option value="Cuenca Centro">Cuenca Centro</option>
+        <option value="Quito">Quito</option>
+        <option value="Guayaquil">Guayaquil</option>
+        <option value="Loja">Loja</option>
+        <option value="Azogues">Azogues</option>
+      </select>
+
+      <div class="button-group">
+        <button type="submit">Guardar</button>
+        <button type="button">Modificar</button>
+      </div>
+    </form>
+  </div>
+  <script>
+    window.onload = function() {
+        // Obtener la fecha y hora actual del sistema
+        const now = new Date();
+        const year = now.getFullYear();
+        const month = (now.getMonth() + 1).toString().padStart(2, '0');
+        const day = now.getDate().toString().padStart(2, '0');
+        const hours = now.getHours().toString().padStart(2, '0');
+        const minutes = now.getMinutes().toString().padStart(2, '0');
+        
+        // Formatear la fecha y hora para el campo datetime-local
+        const formattedDate = `${year}-${month}-${day}T${hours}:${minutes}`;
+        
+        // Asignar el valor al campo de registro
+        document.getElementById('fecha_registro').value = formattedDate;
+    };
+  </script>
+</body>
+</html>

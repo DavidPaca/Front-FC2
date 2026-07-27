@@ -1,0 +1,377 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <title>Dashboard Gestión de Liquidez en Agencias</title>
+  <link rel="stylesheet" href="shared.css">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+  <style>
+    .ag-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+      gap: 12px;
+    }
+
+    .ag-card {
+      background: white;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 14px 16px;
+      cursor: pointer;
+      transition: box-shadow 0.15s, border-color 0.15s;
+      position: relative;
+      overflow: hidden;
+    }
+    .ag-card:hover { box-shadow: 0 4px 16px rgba(0,0,0,0.1); border-color: #c0cad8; }
+    .ag-card::before {
+      content: '';
+      position: absolute; top: 0; left: 0; right: 0; height: 3px;
+      border-radius: 8px 8px 0 0;
+    }
+    .ag-card.ok::before { background: var(--accent); }
+    .ag-card.warn::before { background: var(--accent-amber); }
+    .ag-card.alert::before { background: oklch(0.58 0.18 15); }
+    .ag-card.critical::before { background: #c0392b; }
+
+    .ag-name { font-size: 12px; font-weight: 600; color: var(--text); margin-bottom: 10px; }
+    .ag-balance { font-family: var(--font-mono); font-size: 18px; font-weight: 500; color: var(--text); }
+    .ag-balance-label { font-size: 10px; color: var(--text-muted); margin-top: 1px; }
+
+    .ag-bar-wrap { margin: 10px 0 4px; height: 6px; background: #eef1f6; border-radius: 3px; overflow: visible; position: relative; }
+    .ag-bar-fill { height: 100%; border-radius: 3px; transition: width 0.5s ease; }
+    .ag-bar-marker { position: absolute; top: -4px; bottom: -4px; width: 2px; border-radius: 1px; }
+    .ag-bar-marker.opt { background: var(--accent-blue); }
+    .ag-bar-marker.max { background: oklch(0.58 0.18 15 / 0.6); }
+
+    .ag-meta { display: flex; justify-content: space-between; font-size: 10px; color: var(--text-muted); margin-top: 2px; }
+
+    .ag-status {
+      display: inline-flex; align-items: center; gap: 4px;
+      font-size: 10.5px; font-weight: 500; padding: 2px 8px;
+      border-radius: 20px; margin-top: 8px;
+    }
+    .st-ok { background: oklch(0.62 0.17 162/0.1); color: oklch(0.42 0.14 162); }
+    .st-warn { background: oklch(0.72 0.15 75/0.12); color: oklch(0.48 0.13 75); }
+    .st-alert { background: oklch(0.58 0.18 15/0.1); color: oklch(0.45 0.15 15); }
+    .st-critical { background: #fde8e8; color: #c0392b; }
+
+    .detail-panel {
+      display: none;
+      background: white; border: 1px solid var(--border); border-radius: 8px;
+      padding: 20px; margin-top: 0;
+    }
+    .detail-panel.open { display: block; }
+
+    .liq-table { width: 100%; border-collapse: collapse; font-size: 12px; }
+    .liq-table th {
+      padding: 8px 12px; text-align: left; font-size: 10px;
+      text-transform: uppercase; letter-spacing: 0.07em;
+      color: var(--text-muted); border-bottom: 1px solid var(--border);
+      font-weight: 600; background: #f8fafc;
+    }
+    .liq-table th:not(:first-child) { text-align: right; }
+    .liq-table td {
+      padding: 9px 12px; border-bottom: 1px solid #f0f2f7; vertical-align: middle;
+    }
+    .liq-table td:not(:first-child) { text-align: right; font-family: var(--font-mono); font-size: 11.5px; }
+    .liq-table tr:last-child td { border-bottom: none; }
+    .liq-table tr:hover td { background: #fafbfd; }
+
+    .trend-up { color: var(--accent); }
+    .trend-down { color: oklch(0.58 0.18 15); }
+    .trend-flat { color: var(--text-muted); }
+
+    .summary-kpi {
+      background: white; border: 1px solid var(--border); border-radius: 8px;
+      padding: 12px 16px; display: flex; flex-direction: column; gap: 2px;
+    }
+    .summary-kpi-label { font-size: 10px; font-weight: 600; text-transform: uppercase;
+      letter-spacing: 0.07em; color: var(--text-muted); }
+    .summary-kpi-val { font-family: var(--font-mono); font-size: 20px;
+      font-weight: 500; color: var(--text); }
+    .summary-kpi-sub { font-size: 10.5px; color: var(--text-muted); }
+  </style>
+</head>
+<body>
+<div class="page">
+  <div class="page-bar">
+    <div>
+      <div class="page-bar-title">Dashboard — Gestión de Liquidez en Agencias</div>
+      <div class="page-bar-path"><span>Reportes</span><span>›</span><span>Dashboard de Agencias</span></div>
+    </div>
+  </div>
+
+  <div class="page-content">
+
+    <!-- Toolbar -->
+    <div class="toolbar">
+      <div style="display:flex;gap:4px" id="filter-btns">
+        <button class="period-btn active" onclick="filterStatus('all',this)">Todas</button>
+        <button class="period-btn" onclick="filterStatus('ok',this)">Normal</button>
+        <button class="period-btn" onclick="filterStatus('warn',this)">Alerta</button>
+        <button class="period-btn" onclick="filterStatus('alert',this)">Crítico</button>
+      </div>
+      <div class="toolbar-sep"></div>
+      <div style="font-size:11.5px;color:var(--text-muted)">Actualizado: <span style="font-family:var(--font-mono)" id="update-time"></span></div>
+      <div style="margin-left:auto;display:flex;gap:8px">
+        <button class="btn btn-secondary"><i class="fas fa-sync-alt"></i> Actualizar</button>
+        <button class="btn btn-secondary"><i class="fas fa-file-excel"></i> Exportar</button>
+      </div>
+    </div>
+
+    <!-- Summary KPIs -->
+    <div style="display:grid;grid-template-columns:repeat(5,1fr);gap:12px">
+      <div class="summary-kpi" style="border-top:3px solid var(--accent)">
+        <div class="summary-kpi-label">Liquidez Total</div>
+        <div class="summary-kpi-val">$12.4M</div>
+        <div class="summary-kpi-sub trend-up"><i class="fas fa-arrow-up" style="font-size:9px"></i> +3.1% vs ayer</div>
+      </div>
+      <div class="summary-kpi" style="border-top:3px solid var(--accent)">
+        <div class="summary-kpi-label">Agencias OK</div>
+        <div class="summary-kpi-val" id="cnt-ok">—</div>
+        <div class="summary-kpi-sub">Dentro de parámetros</div>
+      </div>
+      <div class="summary-kpi" style="border-top:3px solid var(--accent-amber)">
+        <div class="summary-kpi-label">En Alerta</div>
+        <div class="summary-kpi-val" id="cnt-warn" style="color:var(--accent-amber)">—</div>
+        <div class="summary-kpi-sub">Supervisión activa</div>
+      </div>
+      <div class="summary-kpi" style="border-top:3px solid oklch(0.58 0.18 15)">
+        <div class="summary-kpi-label">Críticas</div>
+        <div class="summary-kpi-val" id="cnt-alert" style="color:oklch(0.58 0.18 15)">—</div>
+        <div class="summary-kpi-sub">Requieren acción inmediata</div>
+      </div>
+      <div class="summary-kpi" style="border-top:3px solid var(--accent-blue)">
+        <div class="summary-kpi-label">Flujo Neto Hoy</div>
+        <div class="summary-kpi-val" style="color:var(--accent)">+$218K</div>
+        <div class="summary-kpi-sub">Ingresos − Egresos</div>
+      </div>
+    </div>
+
+    <!-- Agency grid -->
+    <div class="card">
+      <div class="card-header">
+        <div class="card-header-icon"><i class="fas fa-building"></i></div>
+        <div><div class="card-header-title">Estado de Agencias</div>
+          <div class="card-header-sub">Clic en una agencia para ver el detalle</div></div>
+        <div style="margin-left:auto;display:flex;align-items:center;gap:16px;font-size:10.5px;color:var(--text-muted)">
+          <span><span style="display:inline-block;width:8px;height:8px;border-radius:2px;background:var(--accent);margin-right:4px"></span>Normal</span>
+          <span><span style="display:inline-block;width:8px;height:8px;border-radius:2px;background:var(--accent-amber);margin-right:4px"></span>Alerta</span>
+          <span><span style="display:inline-block;width:8px;height:8px;border-radius:2px;background:oklch(0.58 0.18 15);margin-right:4px"></span>Crítico</span>
+        </div>
+      </div>
+      <div class="card-body">
+        <div class="ag-grid" id="ag-grid"></div>
+      </div>
+    </div>
+
+    <!-- Detail panel -->
+    <div class="card detail-panel" id="detail-panel">
+      <div class="card-header" style="padding:0 0 14px;border:none;margin-bottom:0">
+        <div class="card-header-icon"><i class="fas fa-chart-line"></i></div>
+        <div>
+          <div class="card-header-title" id="detail-title">Agencia</div>
+          <div class="card-header-sub" id="detail-sub">Detalle de liquidez</div>
+        </div>
+        <button class="btn btn-secondary" style="margin-left:auto;padding:5px 10px;font-size:11px" onclick="document.getElementById('detail-panel').classList.remove('open')">
+          <i class="fas fa-times"></i> Cerrar
+        </button>
+      </div>
+      <div style="overflow-x:auto">
+        <table class="liq-table" id="detail-table">
+          <thead>
+            <tr>
+              <th>Fecha</th>
+              <th>Saldo Apertura</th>
+              <th>Ingresos</th>
+              <th>Egresos</th>
+              <th>Saldo Cierre</th>
+              <th>Cupo Mín</th>
+              <th>Cupo Máx</th>
+              <th>Estado</th>
+            </tr>
+          </thead>
+          <tbody id="detail-body"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- Summary table -->
+    <div class="card">
+      <div class="card-header">
+        <div class="card-header-icon" style="background:oklch(0.60 0.18 240/0.12);color:var(--accent-blue)"><i class="fas fa-table"></i></div>
+        <div><div class="card-header-title">Resumen Consolidado</div></div>
+      </div>
+      <div style="overflow-x:auto">
+        <table class="liq-table" id="summary-table">
+          <thead>
+            <tr>
+              <th>Agencia</th>
+              <th>Saldo Actual</th>
+              <th>Cupo Mín</th>
+              <th>Cupo Óptimo</th>
+              <th>Cupo Máx</th>
+              <th>% Utilización</th>
+              <th>Tendencia</th>
+              <th>Estado</th>
+            </tr>
+          </thead>
+          <tbody id="summary-body"></tbody>
+        </table>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<script>
+const AGENCIAS = [
+  {n:'Cuenca Norte',  bal:820,  min:300, opt:650,  max:900,  trend:1,  hist:[780,800,810,815,820]},
+  {n:'Cuenca Sur',    bal:290,  min:300, opt:600,  max:850,  trend:-1, hist:[450,380,340,310,290]},
+  {n:'Azogues',       bal:540,  min:200, opt:450,  max:700,  trend:1,  hist:[480,490,510,525,540]},
+  {n:'Gualaceo',      bal:180,  min:200, opt:400,  max:600,  trend:-1, hist:[320,280,240,200,180]},
+  {n:'Loja',          bal:710,  min:300, opt:600,  max:900,  trend:0,  hist:[680,700,710,710,710]},
+  {n:'Guayaquil',     bal:1240, min:500, opt:1000, max:1500, trend:1,  hist:[1100,1150,1180,1210,1240]},
+  {n:'Quito Centro',  bal:960,  min:400, opt:900,  max:1400, trend:1,  hist:[900,920,940,950,960]},
+  {n:'Quito Norte',   bal:1350, min:500, opt:1100, max:1600, trend:0,  hist:[1310,1320,1340,1350,1350]},
+  {n:'Riobamba',      bal:310,  min:250, opt:500,  max:750,  trend:0,  hist:[290,300,305,310,310]},
+  {n:'Ambato',        bal:420,  min:300, opt:550,  max:800,  trend:1,  hist:[360,380,400,410,420]},
+  {n:'Manta',         bal:230,  min:300, opt:500,  max:750,  trend:-1, hist:[400,360,310,270,230]},
+  {n:'Santo Domingo', bal:580,  min:300, opt:600,  max:900,  trend:1,  hist:[520,540,555,570,580]},
+];
+
+function getStatus(ag) {
+  if(ag.bal < ag.min * 0.8) return 'critical';
+  if(ag.bal < ag.min) return 'alert';
+  if(ag.bal > ag.max * 0.95) return 'warn';
+  return 'ok';
+}
+
+function statusLabel(s) {
+  return {ok:'Normal',warn:'En Límite',alert:'Crítico',critical:'Urgente'}[s];
+}
+function statusClass(s) {
+  return {ok:'st-ok',warn:'st-warn',alert:'st-alert',critical:'st-critical'}[s];
+}
+function trendIcon(t) {
+  if(t>0) return '<span class="trend-up"><i class="fas fa-arrow-up"></i> Subiendo</span>';
+  if(t<0) return '<span class="trend-down"><i class="fas fa-arrow-down"></i> Bajando</span>';
+  return '<span class="trend-flat"><i class="fas fa-minus"></i> Estable</span>';
+}
+
+const fmt = v => '$' + v.toLocaleString('es-EC');
+const pct = (v,max) => Math.min((v/max)*100,100).toFixed(0)+'%';
+
+function renderGrid(filter='all') {
+  const grid = document.getElementById('ag-grid');
+  grid.innerHTML = '';
+  const list = filter === 'all' ? AGENCIAS : AGENCIAS.filter(a => {
+    const s = getStatus(a);
+    if(filter==='ok') return s==='ok';
+    if(filter==='warn') return s==='warn';
+    if(filter==='alert') return s==='alert'||s==='critical';
+    return true;
+  });
+
+  list.forEach(ag => {
+    const s = getStatus(ag);
+    const pctFill = Math.min((ag.bal/ag.max)*100,100);
+    const optPct = (ag.opt/ag.max)*100;
+    const fillColor = s==='ok'?'var(--accent)':s==='warn'?'var(--accent-amber)':'oklch(0.58 0.18 15)';
+    const div = document.createElement('div');
+    div.className = `ag-card ${s}`;
+    div.innerHTML = `
+      <div class="ag-name"><i class="fas fa-map-marker-alt" style="color:var(--text-muted);font-size:10px;margin-right:4px"></i>${ag.n}</div>
+      <div class="ag-balance">${fmt(ag.bal)}K</div>
+      <div class="ag-balance-label">Saldo actual</div>
+      <div class="ag-bar-wrap">
+        <div class="ag-bar-fill" style="width:${pctFill}%;background:${fillColor}"></div>
+        <div class="ag-bar-marker opt" style="left:${optPct}%" title="Óptimo: ${fmt(ag.opt)}K"></div>
+      </div>
+      <div class="ag-meta"><span>${fmt(ag.min)}K mín</span><span>${fmt(ag.max)}K máx</span></div>
+      <div><span class="ag-status ${statusClass(s)}"><i class="fas fa-circle" style="font-size:6px"></i>${statusLabel(s)}</span></div>
+    `;
+    div.onclick = () => showDetail(ag);
+    grid.appendChild(div);
+  });
+}
+
+function showDetail(ag) {
+  document.getElementById('detail-title').textContent = ag.n;
+  document.getElementById('detail-sub').textContent = `Últimos 5 días de operación · Cupos: mín $${ag.min}K / óptimo $${ag.opt}K / máx $${ag.max}K`;
+  const body = document.getElementById('detail-body');
+  body.innerHTML = '';
+  const today = new Date();
+  ag.hist.forEach((bal,i) => {
+    const d = new Date(today); d.setDate(d.getDate()-(4-i));
+    const ing = Math.round(bal * (0.15 + Math.random()*0.1));
+    const egr = Math.round(bal * (0.12 + Math.random()*0.08));
+    const open = i===0 ? bal - ing + egr : ag.hist[i-1];
+    const s = getStatus({bal,min:ag.min,max:ag.max,opt:ag.opt});
+    const dd = `${String(d.getDate()).padStart(2,'0')}/${String(d.getMonth()+1).padStart(2,'0')}/${d.getFullYear()}`;
+    const tr = document.createElement('tr');
+    tr.innerHTML = `<td>${dd}</td><td>${fmt(open)}K</td><td class="trend-up">+${fmt(ing)}K</td><td class="trend-down">-${fmt(egr)}K</td><td style="font-weight:600">${fmt(bal)}K</td><td>${fmt(ag.min)}K</td><td>${fmt(ag.max)}K</td><td><span class="ag-status ${statusClass(s)}" style="font-size:10px">${statusLabel(s)}</span></td>`;
+    body.appendChild(tr);
+  });
+  document.getElementById('detail-panel').classList.add('open');
+  document.getElementById('detail-panel').scrollIntoView({block:'nearest'});
+}
+
+function renderSummary() {
+  const body = document.getElementById('summary-body');
+  body.innerHTML = '';
+  AGENCIAS.forEach(ag => {
+    const s = getStatus(ag);
+    const util = ((ag.bal/ag.max)*100).toFixed(1);
+    const tr = document.createElement('tr');
+    tr.onclick = () => showDetail(ag);
+    tr.style.cursor = 'pointer';
+    tr.innerHTML = `
+      <td style="font-weight:500">${ag.n}</td>
+      <td>${fmt(ag.bal)}K</td>
+      <td>${fmt(ag.min)}K</td>
+      <td style="color:var(--accent-blue)">${fmt(ag.opt)}K</td>
+      <td>${fmt(ag.max)}K</td>
+      <td>
+        <div style="display:flex;align-items:center;gap:8px">
+          <div style="flex:1;height:5px;background:#eef1f6;border-radius:3px;overflow:hidden">
+            <div style="height:100%;width:${util}%;background:${s==='ok'?'var(--accent)':s==='warn'?'var(--accent-amber)':'oklch(0.58 0.18 15)'};border-radius:3px"></div>
+          </div>
+          <span style="font-size:10.5px;font-family:var(--font-mono)">${util}%</span>
+        </div>
+      </td>
+      <td>${trendIcon(ag.trend)}</td>
+      <td><span class="ag-status ${statusClass(s)}" style="font-size:10.5px">${statusLabel(s)}</span></td>
+    `;
+    body.appendChild(tr);
+  });
+}
+
+function filterStatus(f, el) {
+  document.querySelectorAll('#filter-btns .period-btn').forEach(b=>b.classList.remove('active'));
+  el.classList.add('active');
+  renderGrid(f);
+}
+
+// Counts
+const counts = AGENCIAS.reduce((a,ag)=>{const s=getStatus(ag);a[s]=(a[s]||0)+1;return a},{});
+document.getElementById('cnt-ok').textContent = counts.ok||0;
+document.getElementById('cnt-warn').textContent = (counts.warn||0);
+document.getElementById('cnt-alert').textContent = (counts.alert||0)+(counts.critical||0);
+
+// Time
+const now = new Date();
+document.getElementById('update-time').textContent =
+  `${String(now.getHours()).padStart(2,'0')}:${String(now.getMinutes()).padStart(2,'0')} — ${String(now.getDate()).padStart(2,'0')}/${String(now.getMonth()+1).padStart(2,'0')}/${now.getFullYear()}`;
+
+// Init
+renderGrid();
+renderSummary();
+
+// Period btn style
+document.querySelectorAll('.period-btn').forEach(b => {
+  b.style.cssText = 'padding:5px 12px;font-size:11.5px;border-radius:4px;border:1px solid var(--border);background:white;color:var(--text-muted);cursor:pointer;font-family:var(--font);font-weight:500;transition:all 0.15s';
+});
+</script>
+</body>
+</html>

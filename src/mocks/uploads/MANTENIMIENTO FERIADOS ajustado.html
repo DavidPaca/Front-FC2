@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <title>Mantenimiento de Feriados</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      margin: 0;
+      padding: 20px;
+      background-color: #ecf0f1;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 100vh;
+    }
+    .container {
+      display: flex;
+      gap: 30px;
+      max-width: 900px;
+      width: 100%;
+      background-color: #fff;
+      padding: 30px;
+      border-radius: 10px;
+      box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+    }
+    .panel {
+      flex: 1;
+      padding: 10px;
+    }
+    .panel h2 {
+      text-align: center;
+      color: #2c3e50;
+    }
+    .form-group {
+      margin-bottom: 20px;
+    }
+    input[type="date"], select, button {
+      width: 100%;
+      padding: 10px;
+      margin-top: 5px;
+      border: 1px solid #bdc3c7;
+      border-radius: 5px;
+      box-sizing: border-box;
+    }
+    button {
+      background-color: #2c3e50;
+      color: white;
+      cursor: pointer;
+    }
+    button:hover {
+      background-color: #34495e;
+    }
+    .agencias-box {
+      border: 1px solid #bdc3c7;
+      border-radius: 5px;
+      padding: 15px;
+      background-color: #f9f9f9;
+      min-height: 150px;
+      margin-top: 15px;
+    }
+    .agencias-box h3 {
+      margin-top: 0;
+      color: #7f8c8d;
+      font-size: 1em;
+    }
+    ul {
+      list-style-type: none;
+      padding: 0;
+    }
+    li {
+      background-color: #f2f2f2;
+      padding: 8px 12px;
+      margin-bottom: 5px;
+      border-radius: 5px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .agencia-item span {
+      flex-grow: 1;
+    }
+    .agencia-item button {
+        width: auto;
+        padding: 5px 10px;
+        font-size: 0.8em;
+    }
+    .button-container {
+        display: flex;
+        justify-content: center;
+        gap: 10px;
+        margin-top: 20px;
+    }
+    .button-container button {
+        width: auto;
+        padding: 10px 20px;
+    }
+  </style>
+  <script>
+    const agencias = [
+        "Cuenca Norte", "Cuenca Sur", "Azogues", "Gualaceo", "Paute", "Loja", "Guayaquil", "Quito Centro", "Quito Norte", "Riobamba"
+    ]; // Ejemplo de agencias
+
+    let agenciasSeleccionadas = [];
+    let feriados = [];
+    
+    function cargarAgencias() {
+        const select = document.getElementById("agencias-select");
+        agencias.forEach(agencia => {
+            const option = document.createElement("option");
+            option.value = agencia;
+            option.textContent = agencia;
+            select.appendChild(option);
+        });
+    }
+
+    function añadirAgencia() {
+        const select = document.getElementById("agencias-select");
+        const agencia = select.value;
+        if (agencia && !agenciasSeleccionadas.includes(agencia)) {
+            agenciasSeleccionadas.push(agencia);
+            renderAgencias();
+        }
+    }
+
+    function eliminarAgencia(agencia) {
+        agenciasSeleccionadas = agenciasSeleccionadas.filter(a => a !== agencia);
+        renderAgencias();
+    }
+
+    function renderAgencias() {
+        const lista = document.getElementById("lista-agencias");
+        lista.innerHTML = "";
+        agenciasSeleccionadas.forEach(agencia => {
+            const li = document.createElement("li");
+            li.className = "agencia-item";
+            li.innerHTML = `<span>${agencia}</span><button onclick="eliminarAgencia('${agencia}')">Eliminar</button>`;
+            lista.appendChild(li);
+        });
+    }
+    
+    function añadirFeriado() {
+        const fecha = document.getElementById("fecha-feriado").value;
+        if (fecha && agenciasSeleccionadas.length > 0) {
+            feriados.push({ fecha: fecha, agencias: [...agenciasSeleccionadas] });
+            alert(`Feriado añadido para el ${fecha} en ${agenciasSeleccionadas.join(", ")}`);
+            // Limpiar los campos después de añadir
+            document.getElementById("fecha-feriado").value = '';
+            agenciasSeleccionadas = [];
+            renderAgencias();
+        } else {
+            alert("Por favor, seleccione una fecha y al menos una agencia.");
+        }
+    }
+    
+    window.onload = function() {
+        cargarAgencias();
+    };
+  </script>
+</head>
+<body>
+  <div class="container">
+    <div class="panel">
+      <h2>Mantenimiento de Feriados</h2>
+      <div class="form-group">
+        <label for="fecha-feriado">Fecha del Feriado:</label>
+        <input type="date" id="fecha-feriado">
+      </div>
+      <button onclick="añadirFeriado()">Añadir Feriado</button>
+    </div>
+
+    <div class="panel">
+      <h2>Asignar a Agencias</h2>
+      <div class="form-group">
+        <label for="agencias-select">Seleccione la agencia:</label>
+        <div style="display: flex; gap: 10px;">
+          <select id="agencias-select"></select>
+          <button onclick="añadirAgencia()">Añadir Agencia</button>
+        </div>
+      </div>
+      <div class="agencias-box">
+        <h3>Agencias Seleccionadas:</h3>
+        <ul id="lista-agencias"></ul>
+      </div>
+    </div>
+  </div>
+</body>
+</html>

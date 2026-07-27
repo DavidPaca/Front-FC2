@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <title>Creación de Bóvedas</title>
+  <link rel="stylesheet" href="shared.css">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+</head>
+<body>
+<div class="page">
+  <div class="page-bar">
+    <div>
+      <div class="page-bar-title">Administración de Bóvedas y ATMs</div>
+      <div class="page-bar-path"><span>Mantenimiento</span><span>›</span><span>Creación de Bóvedas</span></div>
+    </div>
+  </div>
+  <div class="page-content">
+    <div class="toolbar">
+      <button class="btn btn-secondary" onclick="limpiar()"><i class="fas fa-plus"></i> Nuevo</button>
+      <button class="btn btn-primary" onclick="guardar()"><i class="fas fa-save"></i> Guardar</button>
+      <button class="btn btn-secondary"><i class="fas fa-edit"></i> Modificar</button>
+      <div class="toolbar-sep"></div>
+      <button class="btn btn-danger"><i class="fas fa-trash"></i> Eliminar</button>
+      <div id="toast" class="toast" style="margin-left:auto"></div>
+    </div>
+
+    <div class="card">
+      <div class="card-header">
+        <div class="card-header-icon"><i class="fas fa-vault"></i></div>
+        <div>
+          <div class="card-header-title">Datos de la Bóveda / ATM</div>
+          <div class="card-header-sub">Configuración de cupos y responsables</div>
+        </div>
+      </div>
+      <div class="card-body">
+        <form id="form" onsubmit="return false">
+
+          <div class="form-section">Identificación</div>
+          <div class="form-grid">
+            <div class="col-8 field">
+              <label>Nombre de la oficina <span class="req">*</span></label>
+              <input type="text" id="oficina" placeholder="Ej. Agencia Centro Cuenca">
+            </div>
+            <div class="col-4 field">
+              <label>Código de bóveda <span class="req">*</span></label>
+              <input type="text" id="codigo" placeholder="Ej. BOV-001">
+            </div>
+          </div>
+
+          <div class="form-section">Cupos de Efectivo</div>
+          <div class="form-grid">
+            <div class="col-4 field">
+              <label>Cupo superior <span class="req">*</span></label>
+              <input type="number" id="cupo_superior" placeholder="0.00" min="0" step="0.01">
+              <span class="field-hint">Límite máximo de efectivo</span>
+            </div>
+            <div class="col-4 field">
+              <label>Nivel óptimo <span class="req">*</span></label>
+              <input type="number" id="nivel_optimo" placeholder="0.00" min="0" step="0.01">
+              <span class="field-hint">Nivel ideal de operación</span>
+            </div>
+            <div class="col-4 field">
+              <label>Cupo inferior <span class="req">*</span></label>
+              <input type="number" id="cupo_inferior" placeholder="0.00" min="0" step="0.01">
+              <span class="field-hint">Límite mínimo de efectivo</span>
+            </div>
+          </div>
+
+          <div class="form-section">Responsables</div>
+          <div class="form-grid">
+            <div class="col-6 field">
+              <label>Responsable <span class="req">*</span></label>
+              <input type="text" id="responsable" placeholder="Nombres y apellidos">
+            </div>
+            <div class="col-6 field">
+              <label>Responsable de liquidez <span class="req">*</span></label>
+              <input type="text" id="responsable_liquidez" placeholder="Nombres y apellidos">
+            </div>
+            <div class="col-4 field">
+              <label>Teléfono de contacto <span class="req">*</span></label>
+              <input type="tel" id="telefono" placeholder="09X XXX XXXX">
+            </div>
+          </div>
+
+        </form>
+      </div>
+    </div>
+
+    <!-- Visual cupo indicator -->
+    <div class="card">
+      <div class="card-header">
+        <div class="card-header-icon" style="background:oklch(0.60 0.18 240/0.12);color:var(--accent-blue)"><i class="fas fa-chart-bar"></i></div>
+        <div><div class="card-header-title">Vista de Cupos</div><div class="card-header-sub">Representación del rango de efectivo</div></div>
+      </div>
+      <div class="card-body">
+        <div style="display:flex;flex-direction:column;gap:8px">
+          <div style="display:flex;justify-content:space-between;font-size:11px;color:var(--text-muted)">
+            <span>Cupo inferior</span><span>Nivel óptimo</span><span>Cupo superior</span>
+          </div>
+          <div style="height:12px;border-radius:6px;background:#eef1f6;position:relative;overflow:hidden">
+            <div id="bar-inferior" style="position:absolute;left:0;top:0;bottom:0;width:0%;background:oklch(0.60 0.18 15/0.3);border-radius:6px 0 0 6px;transition:width 0.4s"></div>
+            <div id="bar-optimo" style="position:absolute;left:0;top:0;bottom:0;width:0%;background:var(--accent);opacity:0.7;border-radius:6px;transition:width 0.4s"></div>
+            <div id="marker-optimo" style="position:absolute;top:-2px;bottom:-2px;width:2px;left:0%;background:var(--accent);transition:left 0.4s"></div>
+          </div>
+          <div style="display:flex;justify-content:space-between;font-size:11px;font-family:var(--font-mono);color:var(--text-muted)">
+            <span id="lbl-inf">—</span><span id="lbl-opt">—</span><span id="lbl-sup">—</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+<script>
+function fmt(v){ return v?'$'+Number(v).toLocaleString('es-EC',{minimumFractionDigits:2}):'—'; }
+function updateBar(){
+  const s=+document.getElementById('cupo_superior').value||0;
+  const o=+document.getElementById('nivel_optimo').value||0;
+  const i=+document.getElementById('cupo_inferior').value||0;
+  document.getElementById('lbl-sup').textContent=fmt(s);
+  document.getElementById('lbl-opt').textContent=fmt(o);
+  document.getElementById('lbl-inf').textContent=fmt(i);
+  if(s>0){
+    document.getElementById('bar-inferior').style.width=(i/s*100)+'%';
+    document.getElementById('bar-optimo').style.width=(o/s*100)+'%';
+    document.getElementById('marker-optimo').style.left=(o/s*100)+'%';
+  }
+}
+['cupo_superior','nivel_optimo','cupo_inferior'].forEach(id=>document.getElementById(id).addEventListener('input',updateBar));
+function limpiar(){ document.getElementById('form').reset(); updateBar(); }
+function guardar(){
+  const t=document.getElementById('toast');
+  if(!document.getElementById('oficina').value){
+    t.className='toast toast-err show';t.innerHTML='<i class="fas fa-exclamation-circle"></i> Complete los campos obligatorios.';
+    setTimeout(()=>t.className='toast',3000);return;
+  }
+  t.className='toast toast-ok show';t.innerHTML='<i class="fas fa-check-circle"></i> Bóveda guardada correctamente.';
+  setTimeout(()=>t.className='toast',3000);
+}
+</script>
+</body>
+</html>

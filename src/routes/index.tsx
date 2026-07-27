@@ -15,6 +15,10 @@ import Agencia from "../modulos/mantenimiento/agencia";
 import Boveda from "../modulos/mantenimiento/boveda";
 import BovedaTransportadora from "../modulos/mantenimiento/bovedaTransportadora";
 import Feriado from "../modulos/mantenimiento/feriado";
+import FlujoCajaOperativo from "../modulos/reportes/FlujoCajaOperativo";
+import Escenario from "../modulos/parametrizacion/escenario/escenario";
+import EntidadFinanciera from "../modulos/backoffice/entidadFinanciera";
+import GestionRiesgo from "../modulos/gestionRiesgo/gestionRiesgo";
 
 //Carga perezosa de la página
 const Error500 = lazy(() => import("../500"));
@@ -89,6 +93,10 @@ const AppRoutes = () => {
         <Route path="Mantenimiento/Boveda" element={<Boveda/>}/>
         <Route path="Mantenimiento/BovedaTransportadora" element={<BovedaTransportadora/>}/>
         <Route path="Mantenimiento/Feriado" element={<Feriado/>}/>
+        <Route path="Reportes/FlujoCajaOperativo" element={<FlujoCajaOperativo />}/>
+        <Route path="Parametrizacion/Escenario" element={<Escenario/>}/>
+        <Route path="Backoffice/EntidadFinanciera" element={<EntidadFinanciera/>}/>
+        <Route path="GestionRiesgo/MantenimientoCuposOficina" element={<GestionRiesgo/>}/>
 
       </Route>
       {/* Catch-all para cualquier ruta no encontrada */}

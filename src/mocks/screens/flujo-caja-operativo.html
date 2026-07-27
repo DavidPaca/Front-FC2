@@ -1,0 +1,314 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <title>Flujo de Caja Operativo</title>
+  <link rel="stylesheet" href="shared.css">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+  <style>
+    .fco-table { width: 100%; border-collapse: collapse; font-size: 12px; }
+    .fco-table th {
+      padding: 8px 12px; text-align: right; font-size: 10px;
+      text-transform: uppercase; letter-spacing: 0.06em;
+      color: var(--text-muted); border-bottom: 2px solid var(--border);
+      font-weight: 600; white-space: nowrap; background: #f8fafc;
+    }
+    .fco-table th:first-child { text-align: left; }
+    .fco-table td {
+      padding: 8px 12px; text-align: right;
+      border-bottom: 1px solid #f0f2f7; vertical-align: middle;
+      font-family: var(--font-mono); font-size: 11.5px;
+    }
+    .fco-table td:first-child {
+      text-align: left; font-family: var(--font); font-weight: 500;
+      color: var(--text); padding-left: 16px;
+    }
+    .fco-table tr.section-header td {
+      background: #f0f4f8; font-weight: 600; font-family: var(--font);
+      font-size: 11px; text-transform: uppercase; letter-spacing: 0.06em;
+      color: var(--text-muted); padding: 6px 12px; border-bottom: none;
+    }
+    .fco-table tr.section-header td:first-child { padding-left: 16px; }
+    .fco-table tr.subtotal td {
+      font-weight: 600; background: #f8fafc;
+      border-top: 1px solid var(--border); border-bottom: 1px solid var(--border);
+      color: var(--text);
+    }
+    .fco-table tr.total td {
+      font-weight: 700; font-size: 12.5px;
+      background: #0d1520; color: white;
+      border-top: 2px solid #0a1118;
+    }
+    .fco-table tr.total td:first-child { font-family: var(--font); border-radius: 0; }
+    .fco-table tr:hover:not(.section-header):not(.subtotal):not(.total) td { background: #fafbfd; }
+    .pos { color: var(--accent); }
+    .neg { color: oklch(0.58 0.18 15); }
+    .neutral { color: var(--text-muted); }
+
+    .period-btn {
+      padding: 5px 12px; font-size: 11.5px; border-radius: 4px;
+      border: 1px solid var(--border); background: white; color: var(--text-muted);
+      cursor: pointer; font-family: var(--font); font-weight: 500;
+      transition: all 0.15s;
+    }
+    .period-btn.active, .period-btn:hover {
+      background: var(--accent); color: white; border-color: var(--accent);
+    }
+
+    .mini-kpi {
+      background: white; border: 1px solid var(--border); border-radius: 8px;
+      padding: 14px 16px; display: flex; flex-direction: column; gap: 4px;
+    }
+    .mini-kpi-label { font-size: 10.5px; font-weight: 600; text-transform: uppercase;
+      letter-spacing: 0.06em; color: var(--text-muted); }
+    .mini-kpi-value { font-family: var(--font-mono); font-size: 18px; font-weight: 500;
+      color: var(--text); letter-spacing: -0.02em; }
+    .mini-kpi-delta { font-size: 11px; font-weight: 500; }
+    .delta-up { color: var(--accent); }
+    .delta-down { color: oklch(0.58 0.18 15); }
+
+    .bar-chart-h { display: flex; flex-direction: column; gap: 6px; }
+    .bar-row { display: flex; align-items: center; gap: 10px; }
+    .bar-label { font-size: 11px; color: var(--text-muted); width: 120px; text-align: right;
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis; flex-shrink: 0; }
+    .bar-track { flex: 1; height: 10px; background: #eef1f6; border-radius: 5px; overflow: hidden; }
+    .bar-track-fill { height: 100%; border-radius: 5px; transition: width 0.6s ease; }
+    .bar-val { font-family: var(--font-mono); font-size: 10.5px; color: var(--text-muted);
+      width: 80px; text-align: right; flex-shrink: 0; }
+  </style>
+</head>
+<body>
+<div class="page">
+  <div class="page-bar">
+    <div>
+      <div class="page-bar-title">Flujo de Caja Operativo</div>
+      <div class="page-bar-path"><span>Reportes</span><span>›</span><span>Flujo de Caja Operativo</span></div>
+    </div>
+  </div>
+
+  <div class="page-content">
+
+    <!-- Toolbar -->
+    <div class="toolbar">
+      <div style="display:flex;gap:4px">
+        <button class="period-btn active" onclick="setPeriod('mensual',this)">Mensual</button>
+        <button class="period-btn" onclick="setPeriod('trimestral',this)">Trimestral</button>
+        <button class="period-btn" onclick="setPeriod('anual',this)">Anual</button>
+      </div>
+      <div class="toolbar-sep"></div>
+      <div class="field" style="flex-direction:row;align-items:center;gap:8px;margin:0">
+        <span style="font-size:11.5px;color:var(--text-muted)">Período:</span>
+        <select id="sel-mes" style="padding:5px 28px 5px 8px;border:1px solid var(--border);border-radius:4px;font-size:12px;font-family:var(--font);outline:none;color:var(--text);background-image:url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M0 0l5 6 5-6z' fill='%236b7e94'/%3E%3C/svg%3E\");background-repeat:no-repeat;background-position:right 8px center;appearance:none">
+          <option>Enero 2026</option><option>Febrero 2026</option><option>Marzo 2026</option>
+          <option selected>Abril 2026</option>
+        </select>
+      </div>
+      <div style="margin-left:auto;display:flex;gap:8px">
+        <button class="btn btn-secondary"><i class="fas fa-file-excel"></i> Exportar</button>
+        <button class="btn btn-secondary"><i class="fas fa-print"></i> Imprimir</button>
+      </div>
+    </div>
+
+    <!-- KPI row -->
+    <div style="display:grid;grid-template-columns:repeat(5,1fr);gap:12px">
+      <div class="mini-kpi" style="border-top:3px solid var(--accent)">
+        <div class="mini-kpi-label">Saldo Inicial</div>
+        <div class="mini-kpi-value">$4,210K</div>
+        <div class="mini-kpi-delta neutral">01 Abril 2026</div>
+      </div>
+      <div class="mini-kpi" style="border-top:3px solid var(--accent)">
+        <div class="mini-kpi-label">Total Ingresos</div>
+        <div class="mini-kpi-value">$8,640K</div>
+        <div class="mini-kpi-delta delta-up"><i class="fas fa-arrow-up" style="font-size:9px"></i> +6.2% vs anterior</div>
+      </div>
+      <div class="mini-kpi" style="border-top:3px solid oklch(0.58 0.18 15)">
+        <div class="mini-kpi-label">Total Egresos</div>
+        <div class="mini-kpi-value">$7,890K</div>
+        <div class="mini-kpi-delta delta-down"><i class="fas fa-arrow-up" style="font-size:9px"></i> +4.1% vs anterior</div>
+      </div>
+      <div class="mini-kpi" style="border-top:3px solid var(--accent-blue)">
+        <div class="mini-kpi-label">Flujo Neto</div>
+        <div class="mini-kpi-value pos">+$750K</div>
+        <div class="mini-kpi-delta delta-up">Superávit del período</div>
+      </div>
+      <div class="mini-kpi" style="border-top:3px solid var(--accent-blue)">
+        <div class="mini-kpi-label">Saldo Final</div>
+        <div class="mini-kpi-value">$4,960K</div>
+        <div class="mini-kpi-delta delta-up"><i class="fas fa-arrow-up" style="font-size:9px"></i> +17.8% vs inicial</div>
+      </div>
+    </div>
+
+    <div style="display:grid;grid-template-columns:1fr 320px;gap:14px">
+
+      <!-- Main FCO table -->
+      <div class="card">
+        <div class="card-header">
+          <div class="card-header-icon"><i class="fas fa-table"></i></div>
+          <div>
+            <div class="card-header-title">Estado de Flujo de Caja — Abril 2026</div>
+            <div class="card-header-sub">Proyectado vs. Real · Cifras en miles de USD</div>
+          </div>
+        </div>
+        <div style="overflow-x:auto">
+          <table class="fco-table" id="fco-table">
+            <thead>
+              <tr>
+                <th style="min-width:200px">Concepto</th>
+                <th>S1 (1–7)</th><th>S2 (8–14)</th><th>S3 (15–21)</th><th>S4 (22–30)</th>
+                <th style="background:#f0f4f8">Total Mes</th>
+                <th style="background:#f0f4f8">Proyectado</th>
+                <th style="background:#f0f4f8">Variación</th>
+              </tr>
+            </thead>
+            <tbody id="fco-body"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Side charts -->
+      <div style="display:flex;flex-direction:column;gap:14px">
+
+        <div class="card">
+          <div class="card-header">
+            <div class="card-header-icon" style="background:oklch(0.62 0.17 162/0.12);color:var(--accent)"><i class="fas fa-chart-bar"></i></div>
+            <div><div class="card-header-title">Top Ingresos</div></div>
+          </div>
+          <div class="card-body" style="padding:14px 16px">
+            <div class="bar-chart-h" id="bar-ingresos"></div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <div class="card-header-icon" style="background:oklch(0.58 0.18 15/0.1);color:oklch(0.58 0.18 15)"><i class="fas fa-chart-bar"></i></div>
+            <div><div class="card-header-title">Top Egresos</div></div>
+          </div>
+          <div class="card-body" style="padding:14px 16px">
+            <div class="bar-chart-h" id="bar-egresos"></div>
+          </div>
+        </div>
+
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+const DATA = {
+  ingresos: [
+    { label: 'Depósitos ahorro',     s:[820,910,780,860], proy:3440 },
+    { label: 'Depósitos a plazo',    s:[420,380,450,410], proy:1700 },
+    { label: 'Aportes de capital',   s:[180,200,190,210], proy:800  },
+    { label: 'Recuperación crédito', s:[520,490,510,530], proy:2100 },
+    { label: 'Otros ingresos',       s:[80, 70, 90, 60],  proy:310  },
+  ],
+  egresos: [
+    { label: 'Desembolsos crédito',  s:[780,820,760,810], proy:3250 },
+    { label: 'Retiros ahorro',       s:[320,360,310,290], proy:1320 },
+    { label: 'Retiros plazo',        s:[210,190,230,200], proy:860  },
+    { label: 'Gastos operativos',    s:[180,180,180,180], proy:720  },
+    { label: 'Pagos pasivos',        s:[120,110,130,120], proy:490  },
+    { label: 'Fondo de liquidez',    s:[60, 60, 60, 60],  proy:240  },
+    { label: 'Impuestos',            s:[50, 50, 50, 50],  proy:200  },
+  ]
+};
+
+function fmt(v, sign=false) {
+  const s = sign && v > 0 ? '+' : '';
+  return s + '$' + Math.abs(v).toLocaleString('es-EC');
+}
+
+function buildTable() {
+  const body = document.getElementById('fco-body');
+  body.innerHTML = '';
+
+  const addSection = (label) => {
+    const tr = document.createElement('tr');
+    tr.className = 'section-header';
+    tr.innerHTML = `<td colspan="8">${label}</td>`;
+    body.appendChild(tr);
+  };
+
+  const addRow = (item, cls='') => {
+    const total = item.s.reduce((a,b)=>a+b,0);
+    const vari = total - item.proy;
+    const variClass = vari >= 0 ? 'pos' : 'neg';
+    const tr = document.createElement('tr');
+    if(cls) tr.className = cls;
+    tr.innerHTML = `
+      <td style="padding-left:24px">${item.label}</td>
+      ${item.s.map(v=>`<td>${fmt(v)}</td>`).join('')}
+      <td style="font-weight:600">${fmt(total)}</td>
+      <td class="neutral">${fmt(item.proy)}</td>
+      <td class="${variClass}">${fmt(vari,true)}</td>
+    `;
+    body.appendChild(tr);
+  };
+
+  const sumRows = (rows) => rows.map(r=>r.s).reduce((a,b)=>a.map((v,i)=>v+b[i]));
+
+  addSection('ENTRADAS DE EFECTIVO');
+  DATA.ingresos.forEach(r => addRow(r));
+
+  const totIng = sumRows(DATA.ingresos);
+  const totIngSum = totIng.reduce((a,b)=>a+b,0);
+  const proyIng = DATA.ingresos.reduce((a,r)=>a+r.proy,0);
+  const tr1 = document.createElement('tr'); tr1.className='subtotal';
+  tr1.innerHTML=`<td>TOTAL INGRESOS</td>${totIng.map(v=>`<td>${fmt(v)}</td>`).join('')}<td>${fmt(totIngSum)}</td><td class="neutral">${fmt(proyIng)}</td><td class="${totIngSum>=proyIng?'pos':'neg'}">${fmt(totIngSum-proyIng,true)}</td>`;
+  body.appendChild(tr1);
+
+  addSection('SALIDAS DE EFECTIVO');
+  DATA.egresos.forEach(r => addRow(r));
+
+  const totEgr = sumRows(DATA.egresos);
+  const totEgrSum = totEgr.reduce((a,b)=>a+b,0);
+  const proyEgr = DATA.egresos.reduce((a,r)=>a+r.proy,0);
+  const tr2 = document.createElement('tr'); tr2.className='subtotal';
+  tr2.innerHTML=`<td>TOTAL EGRESOS</td>${totEgr.map(v=>`<td>${fmt(v)}</td>`).join('')}<td>${fmt(totEgrSum)}</td><td class="neutral">${fmt(proyEgr)}</td><td class="${totEgrSum<=proyEgr?'pos':'neg'}">${fmt(totEgrSum-proyEgr,true)}</td>`;
+  body.appendChild(tr2);
+
+  const neto = totIng.map((v,i)=>v-totEgr[i]);
+  const netoSum = neto.reduce((a,b)=>a+b,0);
+  const trN = document.createElement('tr'); trN.className='total';
+  trN.innerHTML=`<td>FLUJO NETO DEL PERÍODO</td>${neto.map(v=>`<td class="${v>=0?'pos':'neg'}">${fmt(v,true)}</td>`).join('')}<td class="${netoSum>=0?'pos':'neg'}">${fmt(netoSum,true)}</td><td>—</td><td>—</td>`;
+  body.appendChild(trN);
+}
+
+function buildBars() {
+  const maxIng = Math.max(...DATA.ingresos.map(r=>r.s.reduce((a,b)=>a+b,0)));
+  const maxEgr = Math.max(...DATA.egresos.map(r=>r.s.reduce((a,b)=>a+b,0)));
+
+  const contIng = document.getElementById('bar-ingresos');
+  const contEgr = document.getElementById('bar-egresos');
+
+  DATA.ingresos.slice().sort((a,b)=>b.s.reduce((x,y)=>x+y,0)-a.s.reduce((x,y)=>x+y,0)).forEach(r => {
+    const tot = r.s.reduce((a,b)=>a+b,0);
+    const pct = (tot/maxIng*100).toFixed(1);
+    contIng.innerHTML += `<div class="bar-row">
+      <div class="bar-label">${r.label}</div>
+      <div class="bar-track"><div class="bar-track-fill" style="width:${pct}%;background:var(--accent)"></div></div>
+      <div class="bar-val">${fmt(tot)}</div>
+    </div>`;
+  });
+
+  DATA.egresos.slice().sort((a,b)=>b.s.reduce((x,y)=>x+y,0)-a.s.reduce((x,y)=>x+y,0)).forEach(r => {
+    const tot = r.s.reduce((a,b)=>a+b,0);
+    const pct = (tot/maxEgr*100).toFixed(1);
+    contEgr.innerHTML += `<div class="bar-row">
+      <div class="bar-label">${r.label}</div>
+      <div class="bar-track"><div class="bar-track-fill" style="width:${pct}%;background:oklch(0.58 0.18 15)"></div></div>
+      <div class="bar-val">${fmt(tot)}</div>
+    </div>`;
+  });
+}
+
+function setPeriod(p, el) {
+  document.querySelectorAll('.period-btn').forEach(b=>b.classList.remove('active'));
+  el.classList.add('active');
+}
+
+buildTable();
+buildBars();
+</script>
+</body>
+</html>

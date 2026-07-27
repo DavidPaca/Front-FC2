@@ -1,0 +1,1143 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <title>Gestión de Riesgo de Liquidez</title>
+  <link rel="stylesheet" href="shared.css">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+  <style>
+    /* ─── Tabs ─── */
+    .tab-nav {
+      display: flex; border-bottom: 2px solid var(--border);
+      background: white; padding: 0 20px; gap: 0; flex-shrink: 0;
+    }
+    .tab-nav-item {
+      padding: 12px 20px; font-size: 12.5px; font-weight: 500;
+      color: var(--text-muted); cursor: pointer; border-bottom: 2px solid transparent;
+      margin-bottom: -2px; transition: color 0.15s, border-color 0.15s;
+      display: flex; align-items: center; gap: 7px; white-space: nowrap;
+    }
+    .tab-nav-item:hover { color: var(--text); }
+    .tab-nav-item.active { color: var(--accent); border-bottom-color: var(--accent); }
+    .tab-nav-item i { font-size: 11px; }
+    .tab-pane { display: none; flex: 1; overflow-y: auto; padding: 20px 24px; flex-direction: column; gap: 16px; }
+    .tab-pane.active { display: flex; }
+    .tab-pane::-webkit-scrollbar { width: 4px; }
+    .tab-pane::-webkit-scrollbar-thumb { background: #cdd5e0; border-radius: 2px; }
+
+    /* ─── Generic table ─── */
+    .gtable { width: 100%; border-collapse: collapse; font-size: 12px; }
+    .gtable th {
+      padding: 9px 12px; text-align: left; font-size: 10px; text-transform: uppercase;
+      letter-spacing: 0.07em; color: var(--text-muted); border-bottom: 1px solid var(--border);
+      font-weight: 600; background: #f8fafc; white-space: nowrap;
+    }
+    .gtable th.r { text-align: right; }
+    .gtable td { padding: 9px 12px; border-bottom: 1px solid #f0f2f7; vertical-align: middle; }
+    .gtable td.r { text-align: right; font-family: var(--font-mono); font-size: 11.5px; }
+    .gtable tr:last-child td { border-bottom: none; }
+    .gtable tr:hover td { background: #fafbfd; }
+    .gtable tr.total-row td { font-weight: 700; background: #f0f4f8; border-top: 2px solid var(--border); }
+
+    /* ─── Editable cell ─── */
+    .edit-cell {
+      display: inline-flex; align-items: center; gap: 4px;
+      padding: 4px 8px; border: 1px solid transparent; border-radius: 4px;
+      font-family: var(--font-mono); font-size: 11.5px; color: var(--text);
+      cursor: pointer; transition: all 0.15s; min-width: 80px;
+    }
+    .edit-cell:hover { border-color: var(--accent); background: var(--accent-dim); }
+    .edit-cell input {
+      border: none; outline: none; background: transparent;
+      font-family: var(--font-mono); font-size: 11.5px; width: 80px;
+      color: var(--text);
+    }
+
+    /* ─── KPI cards ─── */
+    .kpi-row { display: grid; gap: 12px; }
+    .kpi-box {
+      background: white; border: 1px solid var(--border); border-radius: 8px;
+      padding: 14px 16px; display: flex; flex-direction: column; gap: 3px;
+    }
+    .kpi-box-label { font-size: 10px; font-weight: 600; text-transform: uppercase;
+      letter-spacing: 0.07em; color: var(--text-muted); }
+    .kpi-box-value { font-family: var(--font-mono); font-size: 20px; font-weight: 500;
+      color: var(--text); letter-spacing: -0.02em; }
+    .kpi-box-sub { font-size: 10.5px; color: var(--text-muted); }
+
+    /* ─── Distribution bar ─── */
+    .dist-bar { height: 8px; border-radius: 4px; margin: 4px 0; }
+
+    /* ─── Risk heatmap ─── */
+    .heatmap-grid {
+      display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 8px;
+    }
+    .heat-cell {
+      border-radius: 6px; padding: 10px 12px;
+      display: flex; flex-direction: column; gap: 2px;
+    }
+    .heat-name { font-size: 11px; font-weight: 600; }
+    .heat-val { font-family: var(--font-mono); font-size: 14px; font-weight: 500; }
+    .heat-label { font-size: 10px; opacity: 0.8; }
+
+    /* ─── MO bar visual ─── */
+    .mo-bar-wrap {
+      height: 10px; border-radius: 5px; background: #eef1f6;
+      position: relative; overflow: hidden;
+    }
+    .mo-bar-zone-ok { position:absolute;top:0;bottom:0;background:oklch(0.62 0.17 162/0.18); }
+    .mo-bar-fill { position:absolute;top:0;bottom:0;left:0;border-radius:5px; }
+    .mo-bar-mark { position:absolute;top:-2px;bottom:-2px;width:2px;border-radius:1px; }
+
+    /* ─── Scenario cards ─── */
+    .scenario-card {
+      border: 1px solid var(--border); border-radius: 8px; padding: 14px 16px;
+      background: white; display: flex; flex-direction: column; gap: 8px;
+    }
+    .scenario-title { font-size: 12px; font-weight: 600; color: var(--text); }
+    .scenario-desc { font-size: 11px; color: var(--text-muted); line-height: 1.5; }
+    .scenario-impact { font-family: var(--font-mono); font-size: 16px; font-weight: 600; }
+
+    /* ─── Chip ─── */
+    .chip { display:inline-flex;align-items:center;gap:4px;font-size:10.5px;font-weight:500;
+      padding:2px 8px;border-radius:20px; }
+    .chip-ok { background:oklch(0.62 0.17 162/0.1);color:oklch(0.42 0.14 162); }
+    .chip-warn { background:oklch(0.72 0.15 75/0.12);color:oklch(0.48 0.13 75); }
+    .chip-risk { background:oklch(0.58 0.18 15/0.1);color:oklch(0.45 0.15 15); }
+    .chip-critical { background:#fde8e8;color:#c0392b; }
+
+    /* ─── Param input ─── */
+    .param-row {
+      display: flex; align-items: center; gap: 12px;
+      padding: 10px 14px; border-radius: 6px; border: 1px solid var(--border);
+      background: white; transition: border-color 0.15s;
+    }
+    .param-row:focus-within { border-color: var(--accent); }
+    .param-icon { width: 32px; height: 32px; border-radius: 6px;
+      display:flex;align-items:center;justify-content:center;font-size:12px;flex-shrink:0; }
+    .param-label { flex: 1; }
+    .param-name { font-size: 12px; font-weight: 500; color: var(--text); }
+    .param-desc { font-size: 10.5px; color: var(--text-muted); }
+    .param-input {
+      width: 120px; padding: 6px 10px; border: 1px solid var(--border); border-radius: 5px;
+      font-family: var(--font-mono); font-size: 12.5px; color: var(--text); text-align: right;
+      outline: none; transition: border-color 0.15s, box-shadow 0.15s;
+    }
+    .param-input:focus { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-dim); }
+    .param-unit { font-size: 11px; color: var(--text-muted); width: 36px; }
+
+    /* ─── Progress ring ─── */
+    .ring-wrap { position:relative;width:80px;height:80px; }
+    .ring-wrap svg { transform:rotate(-90deg); }
+    .ring-label { position:absolute;inset:0;display:flex;flex-direction:column;
+      align-items:center;justify-content:center;text-align:center; }
+    .ring-val { font-family:var(--font-mono);font-size:14px;font-weight:600;color:var(--text); }
+    .ring-sub { font-size:9px;color:var(--text-muted); }
+  </style>
+</head>
+<body>
+<div class="page">
+
+  <!-- Page bar -->
+  <div class="page-bar">
+    <div>
+      <div class="page-bar-title">Gestión de Riesgo de Liquidez</div>
+      <div class="page-bar-path"><span>Gestión de Riesgo</span><span>›</span><span>Cupos de Oficinas</span></div>
+    </div>
+  </div>
+
+  <!-- Tab nav -->
+  <div class="tab-nav">
+    <div class="tab-nav-item active" onclick="showTab('t1',this)">
+      <i class="fas fa-database"></i> Datos del Modelo
+    </div>
+    <div class="tab-nav-item" onclick="showTab('t2',this)">
+      <i class="fas fa-sliders-h"></i> Supuestos y Parámetros
+    </div>
+    <div class="tab-nav-item" onclick="showTab('t3',this)">
+      <i class="fas fa-calculator"></i> Cupos por Oficina
+    </div>
+    <div class="tab-nav-item" onclick="showTab('t4',this)">
+      <i class="fas fa-shield-alt"></i> Exposición al Riesgo
+    </div>
+  </div>
+
+  <!-- ════════════════════════════════════════════════
+       TAB 1: DATOS DEL MODELO
+  ════════════════════════════════════════════════ -->
+  <div class="tab-pane active" id="t1">
+
+    <div class="toolbar" style="padding:0">
+      <div style="font-size:12px;color:var(--text-muted)">
+        <i class="fas fa-info-circle" style="color:var(--accent-blue);margin-right:6px"></i>
+        Datos históricos de flujos diarios utilizados para estimar la varianza (σ²) en el modelo Miller-Orr.
+        Período: <strong style="color:var(--text)">Ene–Mar 2026</strong> (90 días hábiles)
+      </div>
+      <div style="margin-left:auto;display:flex;gap:8px">
+        <button class="btn btn-secondary"><i class="fas fa-sync-alt"></i> Actualizar datos</button>
+        <button class="btn btn-secondary"><i class="fas fa-file-excel"></i> Exportar</button>
+      </div>
+    </div>
+
+    <!-- KPIs -->
+    <div class="kpi-row" style="grid-template-columns:repeat(5,1fr)">
+      <div class="kpi-box" style="border-top:3px solid var(--accent)">
+        <div class="kpi-box-label">Agencias analizadas</div>
+        <div class="kpi-box-value">12</div>
+        <div class="kpi-box-sub">90 días · 1,080 obs.</div>
+      </div>
+      <div class="kpi-box" style="border-top:3px solid var(--accent)">
+        <div class="kpi-box-label">Flujo promedio diario</div>
+        <div class="kpi-box-value">$48.2K</div>
+        <div class="kpi-box-sub">Neto ingresos − egresos</div>
+      </div>
+      <div class="kpi-box" style="border-top:3px solid var(--accent-blue)">
+        <div class="kpi-box-label">σ promedio cooperativa</div>
+        <div class="kpi-box-value">$14.8K</div>
+        <div class="kpi-box-sub">Desv. estándar diaria</div>
+      </div>
+      <div class="kpi-box" style="border-top:3px solid var(--accent-amber)">
+        <div class="kpi-box-label">Día mayor volatilidad</div>
+        <div class="kpi-box-value">Lunes</div>
+        <div class="kpi-box-sub">σ² 38% sobre promedio</div>
+      </div>
+      <div class="kpi-box" style="border-top:3px solid oklch(0.58 0.18 15)">
+        <div class="kpi-box-label">Agencias alto riesgo</div>
+        <div class="kpi-box-value" style="color:oklch(0.58 0.18 15)">3</div>
+        <div class="kpi-box-sub">σ² &gt; 2× promedio</div>
+      </div>
+    </div>
+
+    <!-- Main data table -->
+    <div class="card">
+      <div class="card-header">
+        <div class="card-header-icon"><i class="fas fa-table"></i></div>
+        <div>
+          <div class="card-header-title">Estadísticas de Flujos por Agencia</div>
+          <div class="card-header-sub">Base de cálculo para parámetros Miller-Orr · Cifras en miles de USD</div>
+        </div>
+      </div>
+      <div style="overflow-x:auto">
+        <table class="gtable" id="datos-table">
+          <thead>
+            <tr>
+              <th>Agencia</th>
+              <th class="r">Ing. Prom. Diario</th>
+              <th class="r">Egr. Prom. Diario</th>
+              <th class="r">Flujo Neto Prom.</th>
+              <th class="r">σ (Desv. Est.)</th>
+              <th class="r">σ² (Varianza)</th>
+              <th class="r">Máx. Flujo+</th>
+              <th class="r">Máx. Flujo−</th>
+              <th class="r">N° Obs.</th>
+              <th>Volatilidad</th>
+            </tr>
+          </thead>
+          <tbody id="datos-body"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- Distribution & day-of-week -->
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px">
+
+      <div class="card">
+        <div class="card-header">
+          <div class="card-header-icon" style="background:oklch(0.60 0.18 240/0.12);color:var(--accent-blue)"><i class="fas fa-chart-bar"></i></div>
+          <div><div class="card-header-title">Distribución de Flujos Diarios</div>
+            <div class="card-header-sub">Cooperativa consolidada · N=1,080 observaciones</div></div>
+        </div>
+        <div class="card-body">
+          <div id="dist-chart" style="display:flex;flex-direction:column;gap:5px"></div>
+          <div style="margin-top:12px;font-size:10.5px;color:var(--text-muted)">
+            <i class="fas fa-circle" style="color:var(--accent);font-size:8px;margin-right:4px"></i>
+            La distribución aproximadamente normal valida el uso del modelo Miller-Orr
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <div class="card-header-icon" style="background:oklch(0.72 0.15 75/0.12);color:var(--accent-amber)"><i class="fas fa-calendar-week"></i></div>
+          <div><div class="card-header-title">Volatilidad por Día de la Semana</div>
+            <div class="card-header-sub">σ² promedio por día hábil</div></div>
+        </div>
+        <div class="card-body">
+          <div id="dow-chart" style="display:flex;flex-direction:column;gap:8px"></div>
+          <div style="margin-top:12px;padding:10px 12px;background:#f8fafc;border-radius:6px;border:1px solid var(--border)">
+            <div style="font-size:10.5px;color:var(--text-muted)">
+              <strong style="color:var(--text)">Lunes y Viernes</strong> presentan mayor volatilidad.
+              Se recomienda aumentar el cupo mínimo (L) en un <strong>15%</strong> para estos días.
+            </div>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- ════════════════════════════════════════════════
+       TAB 2: SUPUESTOS Y PARÁMETROS
+  ════════════════════════════════════════════════ -->
+  <div class="tab-pane" id="t2">
+
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:20px;align-items:start">
+
+      <!-- Global params -->
+      <div class="card">
+        <div class="card-header">
+          <div class="card-header-icon"><i class="fas fa-globe"></i></div>
+          <div><div class="card-header-title">Parámetros Globales</div>
+            <div class="card-header-sub">Aplicados a todas las agencias salvo override individual</div></div>
+        </div>
+        <div class="card-body" style="display:flex;flex-direction:column;gap:10px">
+
+          <div class="param-row">
+            <div class="param-icon" style="background:oklch(0.62 0.17 162/0.12);color:var(--accent)"><i class="fas fa-dollar-sign"></i></div>
+            <div class="param-label">
+              <div class="param-name">b — Costo fijo por transferencia</div>
+              <div class="param-desc">Costo operativo de cada traslado o inversión (honorarios, comisiones)</div>
+            </div>
+            <input class="param-input" type="number" id="g-b" value="25" min="0" step="1" oninput="recalcAll()">
+            <div class="param-unit">USD</div>
+          </div>
+
+          <div class="param-row">
+            <div class="param-icon" style="background:oklch(0.60 0.18 240/0.12);color:var(--accent-blue)"><i class="fas fa-percent"></i></div>
+            <div class="param-label">
+              <div class="param-name">i — Tasa de interés diaria</div>
+              <div class="param-desc">Costo de oportunidad del efectivo inmovilizado (tasa anual ÷ 365)</div>
+            </div>
+            <input class="param-input" type="number" id="g-i" value="0.038" min="0.001" step="0.001" oninput="recalcAll()">
+            <div class="param-unit">% dia</div>
+          </div>
+
+          <div class="param-row">
+            <div class="param-icon" style="background:oklch(0.72 0.15 75/0.12);color:var(--accent-amber)"><i class="fas fa-shield-alt"></i></div>
+            <div class="param-label">
+              <div class="param-name">L — Saldo mínimo global base</div>
+              <div class="param-desc">Mínimo regulatorio / político antes de escalar por volatilidad</div>
+            </div>
+            <input class="param-input" type="number" id="g-L" value="200" min="0" step="10" oninput="recalcAll()">
+            <div class="param-unit">K USD</div>
+          </div>
+
+          <div class="param-row">
+            <div class="param-icon" style="background:oklch(0.58 0.18 15/0.1);color:oklch(0.58 0.18 15)"><i class="fas fa-exclamation-triangle"></i></div>
+            <div class="param-label">
+              <div class="param-name">Factor de escala L por volatilidad</div>
+              <div class="param-desc">Multiplica L según σ² relativa de cada agencia (1.0 = sin escala)</div>
+            </div>
+            <input class="param-input" type="number" id="g-scale" value="1.0" min="0.5" max="3" step="0.1" oninput="recalcAll()">
+            <div class="param-unit">×</div>
+          </div>
+
+          <div style="margin-top:8px;padding:12px 14px;background:#f0f4f8;border-radius:6px;font-size:11px;color:var(--text-muted);line-height:1.7">
+            <strong style="color:var(--text)">Supuesto clave:</strong> El modelo Miller-Orr asume que los flujos diarios siguen
+            una distribución <em>aleatoria simétrica</em>. Los datos del período Ene–Mar 2026 muestran
+            un coeficiente de asimetría de <strong style="color:var(--text)">0.14</strong>, lo que valida la aplicación del modelo.
+          </div>
+        </div>
+      </div>
+
+      <!-- Per-agency overrides -->
+      <div class="card">
+        <div class="card-header">
+          <div class="card-header-icon" style="background:oklch(0.60 0.18 240/0.12);color:var(--accent-blue)"><i class="fas fa-edit"></i></div>
+          <div><div class="card-header-title">Supuestos por Agencia</div>
+            <div class="card-header-sub">Override individual · Deje en blanco para usar global</div></div>
+        </div>
+        <div style="overflow-x:auto">
+          <table class="gtable">
+            <thead>
+              <tr>
+                <th>Agencia</th>
+                <th class="r">σ² (varianza)</th>
+                <th class="r">L mínimo (K)</th>
+                <th class="r">Override σ²</th>
+              </tr>
+            </thead>
+            <tbody id="override-body"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- Formula reference -->
+    <div class="card">
+      <div class="card-header">
+        <div class="card-header-icon" style="background:#0d1520;color:var(--accent)"><i class="fas fa-square-root-alt"></i></div>
+        <div><div class="card-header-title">Referencia del Modelo Miller-Orr</div>
+          <div class="card-header-sub">Miller & Orr (1966) — A Model of the Demand for Money by Firms</div></div>
+      </div>
+      <div class="card-body">
+        <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:16px">
+
+          <div style="background:#0d1520;border-radius:8px;padding:16px">
+            <div style="font-size:10px;font-weight:600;text-transform:uppercase;letter-spacing:0.08em;color:#5a7090;margin-bottom:12px">Paso 1 — Spread</div>
+            <div style="font-family:var(--font-mono);font-size:13px;color:#c8d4e3;line-height:2">
+              Spread = 3 × (3bσ² / 4i)^⅓
+            </div>
+            <div style="font-size:10.5px;color:#5a7090;margin-top:8px">Amplitud del rango de operación óptimo</div>
+          </div>
+
+          <div style="background:#0d1520;border-radius:8px;padding:16px">
+            <div style="font-size:10px;font-weight:600;text-transform:uppercase;letter-spacing:0.08em;color:#5a7090;margin-bottom:12px">Paso 2 — Cupo Óptimo Z</div>
+            <div style="font-family:var(--font-mono);font-size:13px;color:oklch(0.75 0.17 162);line-height:2">
+              Z = L + Spread / 3
+            </div>
+            <div style="font-size:10.5px;color:#5a7090;margin-top:8px">Punto de retorno al agotar o superar límites</div>
+          </div>
+
+          <div style="background:#0d1520;border-radius:8px;padding:16px">
+            <div style="font-size:10px;font-weight:600;text-transform:uppercase;letter-spacing:0.08em;color:#5a7090;margin-bottom:12px">Paso 3 — Cupo Máximo H</div>
+            <div style="font-family:var(--font-mono);font-size:13px;color:oklch(0.75 0.18 15);line-height:2">
+              H = L + Spread
+            </div>
+            <div style="font-size:10.5px;color:#5a7090;margin-top:8px">Si saldo ≥ H: invertir (H−Z) en valores</div>
+          </div>
+
+        </div>
+
+        <div style="margin-top:14px;display:grid;grid-template-columns:1fr 1fr;gap:12px">
+          <div style="padding:12px 14px;background:#f8fafc;border-radius:6px;border:1px solid var(--border)">
+            <div style="font-size:11px;font-weight:600;color:var(--text);margin-bottom:4px">
+              <i class="fas fa-arrow-up" style="color:var(--accent-amber);font-size:10px"></i> Acción si Saldo ≥ H
+            </div>
+            <div style="font-size:11px;color:var(--text-muted);line-height:1.6">
+              Transferir el excedente (Saldo − Z) a inversiones de corto plazo o a bóveda central.
+              Se retorna al punto óptimo Z.
+            </div>
+          </div>
+          <div style="padding:12px 14px;background:#f8fafc;border-radius:6px;border:1px solid var(--border)">
+            <div style="font-size:11px;font-weight:600;color:var(--text);margin-bottom:4px">
+              <i class="fas fa-arrow-down" style="color:oklch(0.58 0.18 15);font-size:10px"></i> Acción si Saldo ≤ L
+            </div>
+            <div style="font-size:11px;color:var(--text-muted);line-height:1.6">
+              Solicitar transferencia de fondos por (Z − Saldo) desde bóveda central o ETV.
+              Se retorna al punto óptimo Z.
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ════════════════════════════════════════════════
+       TAB 3: CUPOS POR OFICINA
+  ════════════════════════════════════════════════ -->
+  <div class="tab-pane" id="t3">
+
+    <div class="toolbar" style="padding:0">
+      <button class="btn btn-primary" onclick="recalcAll();showTab('t3',document.querySelectorAll('.tab-nav-item')[2])">
+        <i class="fas fa-calculator"></i> Recalcular todos los cupos
+      </button>
+      <button class="btn btn-secondary"><i class="fas fa-file-excel"></i> Exportar tabla</button>
+      <button class="btn btn-secondary"><i class="fas fa-print"></i> Imprimir</button>
+      <div id="toast" class="toast" style="margin-left:auto"></div>
+    </div>
+
+    <!-- Summary KPIs -->
+    <div class="kpi-row" style="grid-template-columns:repeat(5,1fr)">
+      <div class="kpi-box" style="border-top:3px solid var(--accent)">
+        <div class="kpi-box-label">Liquidez total requerida</div>
+        <div class="kpi-box-value" id="k-total-req">—</div>
+        <div class="kpi-box-sub">Σ cupo óptimo Z todas agencias</div>
+      </div>
+      <div class="kpi-box" style="border-top:3px solid var(--accent-blue)">
+        <div class="kpi-box-label">Liquidez total disponible</div>
+        <div class="kpi-box-value" id="k-total-disp">—</div>
+        <div class="kpi-box-sub">Σ saldos actuales</div>
+      </div>
+      <div class="kpi-box" style="border-top:3px solid oklch(0.58 0.18 15)">
+        <div class="kpi-box-label">Brecha total</div>
+        <div class="kpi-box-value" id="k-brecha">—</div>
+        <div class="kpi-box-sub">Disponible − Requerido</div>
+      </div>
+      <div class="kpi-box" style="border-top:3px solid var(--accent-amber)">
+        <div class="kpi-box-label">Agencias con déficit</div>
+        <div class="kpi-box-value" id="k-deficit">—</div>
+        <div class="kpi-box-sub">Saldo &lt; L crítico</div>
+      </div>
+      <div class="kpi-box" style="border-top:3px solid oklch(0.60 0.18 240)">
+        <div class="kpi-box-label">Eficiencia de cupos</div>
+        <div class="kpi-box-value" id="k-efic">—</div>
+        <div class="kpi-box-sub">Saldo / Z promedio</div>
+      </div>
+    </div>
+
+    <!-- Cupos table (editable) -->
+    <div class="card">
+      <div class="card-header">
+        <div class="card-header-icon"><i class="fas fa-sliders-h"></i></div>
+        <div>
+          <div class="card-header-title">Cupos de Liquidez por Oficina — Miller-Orr</div>
+          <div class="card-header-sub">Clic en los valores de saldo para editar · Haga clic en recalcular para actualizar</div>
+        </div>
+      </div>
+      <div style="overflow-x:auto">
+        <table class="gtable">
+          <thead>
+            <tr>
+              <th>Oficina</th>
+              <th class="r">Saldo Actual</th>
+              <th class="r">σ² Varianza</th>
+              <th class="r" style="color:oklch(0.48 0.13 75)">L — Mínimo</th>
+              <th class="r" style="color:var(--accent)">Z — Óptimo</th>
+              <th class="r" style="color:oklch(0.45 0.15 15)">H — Máximo</th>
+              <th style="min-width:160px">Posición</th>
+              <th>Estado</th>
+              <th>Acción recomendada</th>
+            </tr>
+          </thead>
+          <tbody id="cupos-body"></tbody>
+          <tfoot>
+            <tr class="total-row" id="cupos-total"></tr>
+          </tfoot>
+        </table>
+      </div>
+    </div>
+
+    <!-- Adjustment panel -->
+    <div class="card">
+      <div class="card-header">
+        <div class="card-header-icon" style="background:oklch(0.60 0.18 240/0.12);color:var(--accent-blue)"><i class="fas fa-balance-scale"></i></div>
+        <div><div class="card-header-title">Propuesta de Redistribución</div>
+          <div class="card-header-sub">Movimientos sugeridos para optimizar la liquidez cooperativa</div></div>
+      </div>
+      <div class="card-body">
+        <div id="redistrib-body" style="display:flex;flex-direction:column;gap:8px"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ════════════════════════════════════════════════
+       TAB 4: EXPOSICIÓN AL RIESGO
+  ════════════════════════════════════════════════ -->
+  <div class="tab-pane" id="t4">
+
+    <!-- Executive summary -->
+    <div class="card" style="border-left:4px solid var(--accent-blue)">
+      <div class="card-body">
+        <div style="display:flex;gap:20px;align-items:center">
+          <div style="flex:1">
+            <div style="font-size:13px;font-weight:600;color:var(--text);margin-bottom:4px">Resumen Ejecutivo de Riesgo de Liquidez</div>
+            <div style="font-size:12px;color:var(--text-muted);line-height:1.7" id="exec-summary">
+              Calculando...
+            </div>
+          </div>
+          <div style="display:flex;gap:16px;flex-shrink:0">
+            <div class="ring-wrap" id="ring-wrap-ok">
+              <svg width="80" height="80" viewBox="0 0 80 80">
+                <circle cx="40" cy="40" r="32" fill="none" stroke="#eef1f6" stroke-width="8"/>
+                <circle cx="40" cy="40" r="32" fill="none" stroke="var(--accent)" stroke-width="8"
+                  stroke-dasharray="201" stroke-dashoffset="201" id="ring-ok" stroke-linecap="round"/>
+              </svg>
+              <div class="ring-label">
+                <div class="ring-val" id="ring-ok-val">—</div>
+                <div class="ring-sub">En rango</div>
+              </div>
+            </div>
+            <div class="ring-wrap">
+              <svg width="80" height="80" viewBox="0 0 80 80">
+                <circle cx="40" cy="40" r="32" fill="none" stroke="#eef1f6" stroke-width="8"/>
+                <circle cx="40" cy="40" r="32" fill="none" stroke="oklch(0.58 0.18 15)" stroke-width="8"
+                  stroke-dasharray="201" stroke-dashoffset="201" id="ring-risk" stroke-linecap="round"/>
+              </svg>
+              <div class="ring-label">
+                <div class="ring-val" id="ring-risk-val">—</div>
+                <div class="ring-sub">En riesgo</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px">
+
+      <!-- Heatmap -->
+      <div class="card">
+        <div class="card-header">
+          <div class="card-header-icon"><i class="fas fa-th"></i></div>
+          <div><div class="card-header-title">Mapa de Calor — Riesgo por Agencia</div>
+            <div class="card-header-sub">Basado en distancia al cupo mínimo L</div></div>
+        </div>
+        <div class="card-body">
+          <div class="heatmap-grid" id="heatmap-grid"></div>
+          <div style="display:flex;gap:12px;margin-top:14px;flex-wrap:wrap">
+            <div style="display:flex;align-items:center;gap:5px;font-size:10.5px;color:var(--text-muted)">
+              <div style="width:12px;height:12px;border-radius:3px;background:oklch(0.62 0.17 162/0.7)"></div> Riesgo bajo
+            </div>
+            <div style="display:flex;align-items:center;gap:5px;font-size:10.5px;color:var(--text-muted)">
+              <div style="width:12px;height:12px;border-radius:3px;background:oklch(0.72 0.15 75/0.7)"></div> Riesgo medio
+            </div>
+            <div style="display:flex;align-items:center;gap:5px;font-size:10.5px;color:var(--text-muted)">
+              <div style="width:12px;height:12px;border-radius:3px;background:oklch(0.58 0.18 15/0.7)"></div> Riesgo alto
+            </div>
+            <div style="display:flex;align-items:center;gap:5px;font-size:10.5px;color:var(--text-muted)">
+              <div style="width:12px;height:12px;border-radius:3px;background:#c0392b"></div> Crítico
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Risk metrics -->
+      <div style="display:flex;flex-direction:column;gap:14px">
+        <div class="card">
+          <div class="card-header">
+            <div class="card-header-icon" style="background:oklch(0.58 0.18 15/0.1);color:oklch(0.58 0.18 15)"><i class="fas fa-chart-area"></i></div>
+            <div><div class="card-header-title">Métricas de Riesgo</div></div>
+          </div>
+          <div class="card-body" style="display:flex;flex-direction:column;gap:10px" id="risk-metrics"></div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <div class="card-header-icon" style="background:oklch(0.72 0.15 75/0.12);color:var(--accent-amber)"><i class="fas fa-exclamation-triangle"></i></div>
+            <div><div class="card-header-title">Alertas Activas</div></div>
+          </div>
+          <div class="card-body" style="display:flex;flex-direction:column;gap:8px" id="alerts-body"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Stress tests -->
+    <div class="card">
+      <div class="card-header">
+        <div class="card-header-icon" style="background:#0d1520;color:var(--accent)"><i class="fas fa-vial"></i></div>
+        <div>
+          <div class="card-header-title">Pruebas de Estrés — Escenarios de Liquidez</div>
+          <div class="card-header-sub">Impacto simulado sobre los cupos óptimos y la posición de riesgo cooperativa</div>
+        </div>
+      </div>
+      <div class="card-body">
+        <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:12px" id="scenarios-grid"></div>
+      </div>
+    </div>
+
+    <!-- Consolidated exposure table -->
+    <div class="card">
+      <div class="card-header">
+        <div class="card-header-icon" style="background:oklch(0.60 0.18 240/0.12);color:var(--accent-blue)"><i class="fas fa-table"></i></div>
+        <div><div class="card-header-title">Exposición Consolidada por Agencia</div></div>
+      </div>
+      <div style="overflow-x:auto">
+        <table class="gtable">
+          <thead>
+            <tr>
+              <th>Agencia</th>
+              <th class="r">Saldo</th>
+              <th class="r">L Mínimo</th>
+              <th class="r">Z Óptimo</th>
+              <th class="r">H Máximo</th>
+              <th class="r">Déficit / Exceso</th>
+              <th class="r">VaR 95% (1d)</th>
+              <th class="r">Prob. Déficit</th>
+              <th>Riesgo</th>
+            </tr>
+          </thead>
+          <tbody id="exposure-body"></tbody>
+          <tfoot><tr class="total-row" id="exposure-total"></tr></tfoot>
+        </table>
+      </div>
+    </div>
+
+  </div><!-- end tab4 -->
+</div>
+
+<script>
+// ══════════════════════════════════════════════════
+// DATA
+// ══════════════════════════════════════════════════
+const AGENCIAS = [
+  {n:'Cuenca Norte',  bal:820,  sig2:18500, obs:90, ingProm:180, egrProm:162},
+  {n:'Cuenca Sur',    bal:290,  sig2:12200, obs:90, ingProm:140, egrProm:155},
+  {n:'Azogues',       bal:540,  sig2:8100,  obs:90, ingProm:110, egrProm:102},
+  {n:'Gualaceo',      bal:180,  sig2:5200,  obs:90, ingProm:75,  egrProm:82},
+  {n:'Loja',          bal:710,  sig2:14300, obs:90, ingProm:165, egrProm:151},
+  {n:'Guayaquil',     bal:1240, sig2:36000, obs:90, ingProm:320, egrProm:295},
+  {n:'Quito Centro',  bal:960,  sig2:28500, obs:90, ingProm:280, egrProm:258},
+  {n:'Quito Norte',   bal:1350, sig2:32100, obs:90, ingProm:310, egrProm:287},
+  {n:'Riobamba',      bal:310,  sig2:7200,  obs:90, ingProm:95,  egrProm:91},
+  {n:'Ambato',        bal:420,  sig2:9400,  obs:90, ingProm:120, egrProm:112},
+  {n:'Manta',         bal:230,  sig2:11000, obs:90, ingProm:130, egrProm:144},
+  {n:'Santo Domingo', bal:580,  sig2:13200, obs:90, ingProm:150, egrProm:140},
+];
+
+// Editable balances
+let balances = AGENCIAS.map(a => a.bal);
+// Overrides per agency {sig2, L}
+let overrides = AGENCIAS.map(() => ({sig2:null, L:null}));
+
+let moResults = [];
+
+// ══════════════════════════════════════════════════
+// UTILS
+// ══════════════════════════════════════════════════
+const fK = (v, sign=false) => (sign&&v>0?'+':'')+((v<0?'-':'')+'$'+Math.abs(Math.round(v)).toLocaleString('es-EC')+'K');
+const fP = v => v.toFixed(1)+'%';
+
+function millerOrr(b, sig2, i, L) {
+  const spread = 3 * Math.cbrt((3 * b * sig2) / (4 * i));
+  return { L, Z: L + spread/3, H: L + spread, spread };
+}
+
+function getGlobals() {
+  return {
+    b: +document.getElementById('g-b').value || 25,
+    i: (+document.getElementById('g-i').value || 0.038) / 100,
+    Lbase: +document.getElementById('g-L').value || 200,
+    scale: +document.getElementById('g-scale').value || 1.0,
+  };
+}
+
+function getMO(idx) {
+  const g = getGlobals();
+  const ag = AGENCIAS[idx];
+  const sig2 = overrides[idx].sig2 !== null ? overrides[idx].sig2 : ag.sig2;
+  const sigScale = sig2 / (AGENCIAS.reduce((a,x)=>a+x.sig2,0)/AGENCIAS.length);
+  const L = overrides[idx].L !== null ? overrides[idx].L : g.Lbase * sigScale * g.scale;
+  return millerOrr(g.b, sig2, g.i, L);
+}
+
+function riskStatus(bal, mo) {
+  if(bal <= mo.L * 0.8) return 'critical';
+  if(bal <= mo.L) return 'under';
+  if(bal >= mo.H) return 'over';
+  if(bal >= mo.H * 0.9) return 'warn-high';
+  return 'ok';
+}
+
+// ══════════════════════════════════════════════════
+// TAB SWITCHING
+// ══════════════════════════════════════════════════
+function showTab(id, el) {
+  document.querySelectorAll('.tab-pane').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.tab-nav-item').forEach(t => t.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  el.classList.add('active');
+}
+
+// ══════════════════════════════════════════════════
+// TAB 1: DATOS DEL MODELO
+// ══════════════════════════════════════════════════
+function renderDatos() {
+  const body = document.getElementById('datos-body');
+  body.innerHTML = '';
+  const avgSig2 = AGENCIAS.reduce((a,ag)=>a+ag.sig2,0)/AGENCIAS.length;
+  AGENCIAS.forEach((ag,i) => {
+    const sig = Math.sqrt(ag.sig2);
+    const neto = ag.ingProm - ag.egrProm;
+    const relVol = ag.sig2 / avgSig2;
+    const volColor = relVol > 1.8 ? 'oklch(0.58 0.18 15)' : relVol > 1.2 ? 'var(--accent-amber)' : 'var(--accent)';
+    const volLabel = relVol > 1.8 ? 'Alta' : relVol > 1.2 ? 'Media' : 'Normal';
+    const volChip = relVol > 1.8 ? 'chip-risk' : relVol > 1.2 ? 'chip-warn' : 'chip-ok';
+    const tr = document.createElement('tr');
+    tr.innerHTML = `
+      <td style="font-weight:500">${ag.n}</td>
+      <td class="r">${fK(ag.ingProm)}</td>
+      <td class="r">${fK(ag.egrProm)}</td>
+      <td class="r" style="color:${neto>=0?'var(--accent)':'oklch(0.58 0.18 15)'}">${fK(neto,true)}</td>
+      <td class="r">${fK(sig)}</td>
+      <td class="r" style="font-weight:500">${ag.sig2.toLocaleString('es-EC')}</td>
+      <td class="r" style="color:var(--accent)">+${fK(ag.ingProm*1.8)}</td>
+      <td class="r" style="color:oklch(0.58 0.18 15)">-${fK(ag.egrProm*1.9)}</td>
+      <td class="r">${ag.obs}</td>
+      <td><span class="chip ${volChip}">${volLabel} (${relVol.toFixed(2)}×)</span></td>
+    `;
+    body.appendChild(tr);
+  });
+
+  // Distribution chart
+  const bins = [-60,-40,-20,-10,-5,0,5,10,20,40,60];
+  const labels = ['<-60','−40','−20','−10','−5','0','5','10','20','40','>60'];
+  const heights = [2,5,12,18,25,22,28,20,14,7,3]; // approx normal
+  const max = Math.max(...heights);
+  const distCont = document.getElementById('dist-chart');
+  distCont.innerHTML = '';
+  bins.forEach((_, i) => {
+    const pct = (heights[i]/max*100).toFixed(0);
+    distCont.innerHTML += `
+      <div style="display:flex;align-items:center;gap:8px">
+        <div style="font-size:10px;color:var(--text-muted);width:40px;text-align:right">${labels[i]}K</div>
+        <div style="flex:1;height:14px;background:#eef1f6;border-radius:3px;overflow:hidden">
+          <div style="height:100%;width:${pct}%;background:${i===5?'var(--accent-blue)':'var(--accent)'};border-radius:3px;opacity:${0.5+heights[i]/max*0.5}"></div>
+        </div>
+        <div style="font-size:10px;color:var(--text-muted);width:30px">${heights[i]}%</div>
+      </div>`;
+  });
+
+  // Day of week
+  const days = ['Lunes','Martes','Miércoles','Jueves','Viernes'];
+  const dVols = [1.38, 0.92, 0.88, 0.95, 1.24];
+  const maxDV = Math.max(...dVols);
+  const dowCont = document.getElementById('dow-chart');
+  dowCont.innerHTML = '';
+  days.forEach((d,i) => {
+    const pct = (dVols[i]/maxDV*100).toFixed(0);
+    const color = dVols[i] > 1.2 ? 'var(--accent-amber)' : dVols[i] < 0.95 ? 'var(--accent)' : 'var(--accent-blue)';
+    dowCont.innerHTML += `
+      <div style="display:flex;align-items:center;gap:10px">
+        <div style="font-size:11px;color:var(--text-muted);width:72px">${d}</div>
+        <div style="flex:1;height:10px;background:#eef1f6;border-radius:5px;overflow:hidden">
+          <div style="height:100%;width:${pct}%;background:${color};border-radius:5px"></div>
+        </div>
+        <div style="font-size:10.5px;font-family:var(--font-mono);color:var(--text-muted);width:40px">${dVols[i].toFixed(2)}×</div>
+      </div>`;
+  });
+}
+
+// ══════════════════════════════════════════════════
+// TAB 2: SUPUESTOS
+// ══════════════════════════════════════════════════
+function renderOverrides() {
+  const body = document.getElementById('override-body');
+  body.innerHTML = '';
+  AGENCIAS.forEach((ag, i) => {
+    const tr = document.createElement('tr');
+    tr.innerHTML = `
+      <td style="font-weight:500">${ag.n}</td>
+      <td class="r" style="font-family:var(--font-mono)">${ag.sig2.toLocaleString('es-EC')}</td>
+      <td class="r">
+        <input type="number" class="param-input" style="width:90px" placeholder="Global"
+          id="ov-L-${i}" value="${overrides[i].L!==null?overrides[i].L:''}" oninput="overrides[${i}].L=this.value?+this.value:null;recalcAll()">
+      </td>
+      <td class="r">
+        <input type="number" class="param-input" style="width:100px" placeholder="${ag.sig2}"
+          id="ov-s2-${i}" value="${overrides[i].sig2!==null?overrides[i].sig2:''}" oninput="overrides[${i}].sig2=this.value?+this.value:null;recalcAll()">
+      </td>
+    `;
+    body.appendChild(tr);
+  });
+}
+
+// ══════════════════════════════════════════════════
+// TAB 3: CUPOS
+// ══════════════════════════════════════════════════
+function renderCupos() {
+  const body = document.getElementById('cupos-body');
+  body.innerHTML = '';
+  let totalBal=0, totalZ=0, totalL=0, totalH=0, deficit=0;
+
+  moResults.forEach((r, i) => {
+    const {mo, status} = r;
+    const maxVal = mo.H * 1.1;
+    const balPct = Math.min((r.bal/maxVal)*100, 100).toFixed(1);
+    const lPct = (mo.L/maxVal*100).toFixed(1);
+    const zPct = (mo.Z/maxVal*100).toFixed(1);
+    const hPct = Math.min((mo.H/maxVal)*100,100).toFixed(1);
+    const fillColor = status==='ok'?'var(--accent)':status==='over'||status==='warn-high'?'var(--accent-amber)':'oklch(0.58 0.18 15)';
+    const statusInfo = {
+      ok: {chip:'chip-ok', txt:'En rango'},
+      over: {chip:'chip-warn', txt:'Sobre máximo'},
+      'warn-high': {chip:'chip-warn', txt:'Cerca del máximo'},
+      under: {chip:'chip-risk', txt:'Bajo mínimo'},
+      critical: {chip:'chip-critical', txt:'Crítico'},
+    }[status] || {chip:'chip-ok',txt:'OK'};
+    const action = {
+      ok: 'Sin acción',
+      over: `Invertir ${fK(r.bal-mo.Z)} → Z`,
+      'warn-high': 'Monitorear',
+      under: `Transferir ${fK(mo.Z-r.bal)} → Z`,
+      critical: `URGENTE: +${fK(mo.Z-r.bal)}`,
+    }[status];
+
+    totalBal += r.bal; totalZ += mo.Z; totalL += mo.L; totalH += mo.H;
+    if(r.bal < mo.L) deficit++;
+
+    const tr = document.createElement('tr');
+    tr.innerHTML = `
+      <td style="font-weight:500">${r.n}</td>
+      <td class="r">
+        <span class="edit-cell" onclick="editBal(${i},this)" title="Clic para editar">
+          ${fK(r.bal)} <i class="fas fa-pen" style="font-size:9px;color:var(--text-muted)"></i>
+        </span>
+      </td>
+      <td class="r" style="color:var(--text-muted)">${r.sig2.toLocaleString('es-EC')}</td>
+      <td class="r" style="color:oklch(0.48 0.13 75);font-weight:600">${fK(mo.L)}</td>
+      <td class="r" style="color:var(--accent);font-weight:700">${fK(mo.Z)}</td>
+      <td class="r" style="color:oklch(0.45 0.15 15);font-weight:600">${fK(mo.H)}</td>
+      <td>
+        <div class="mo-bar-wrap">
+          <div class="mo-bar-zone-ok" style="left:${lPct}%;width:${hPct-lPct}%"></div>
+          <div class="mo-bar-fill" style="width:${balPct}%;background:${fillColor}"></div>
+          <div class="mo-bar-mark" style="left:${lPct}%;background:oklch(0.72 0.15 75)"></div>
+          <div class="mo-bar-mark" style="left:${zPct}%;background:var(--accent)"></div>
+          <div class="mo-bar-mark" style="left:${Math.min(hPct,99)}%;background:oklch(0.58 0.18 15/0.6)"></div>
+        </div>
+      </td>
+      <td><span class="chip ${statusInfo.chip}">${statusInfo.txt}</span></td>
+      <td style="font-size:11px;color:var(--text-muted)">${action}</td>
+    `;
+    body.appendChild(tr);
+  });
+
+  // Totals
+  const brecha = totalBal - totalZ;
+  const trow = document.getElementById('cupos-total');
+  trow.innerHTML = `
+    <td>TOTAL COOPERATIVA</td>
+    <td class="r" style="font-family:var(--font-mono)">${fK(totalBal)}</td>
+    <td class="r"></td>
+    <td class="r" style="color:oklch(0.48 0.13 75)">${fK(totalL)}</td>
+    <td class="r" style="color:var(--accent)">${fK(totalZ)}</td>
+    <td class="r" style="color:oklch(0.45 0.15 15)">${fK(totalH)}</td>
+    <td colspan="2"></td>
+    <td style="font-family:var(--font-mono);font-size:12px;font-weight:700;color:${brecha>=0?'var(--accent)':'oklch(0.58 0.18 15)'}">${fK(brecha,true)}</td>
+  `;
+
+  // KPIs tab3
+  document.getElementById('k-total-req').textContent = fK(totalZ);
+  document.getElementById('k-total-disp').textContent = fK(totalBal);
+  const brechaEl = document.getElementById('k-brecha');
+  brechaEl.textContent = fK(brecha, true);
+  brechaEl.style.color = brecha >= 0 ? 'var(--accent)' : 'oklch(0.58 0.18 15)';
+  document.getElementById('k-deficit').textContent = deficit + ' / ' + AGENCIAS.length;
+  document.getElementById('k-efic').textContent = fP(totalBal/totalZ*100);
+
+  // Redistribution
+  const rediv = document.getElementById('redistrib-body');
+  rediv.innerHTML = '';
+  const excedentes = moResults.filter(r=>r.bal>r.mo.H).sort((a,b)=>(b.bal-b.mo.Z)-(a.bal-a.mo.Z));
+  const deficits = moResults.filter(r=>r.bal<r.mo.L).sort((a,b)=>(a.mo.Z-a.bal)-(b.mo.Z-b.bal));
+  if(!excedentes.length && !deficits.length) {
+    rediv.innerHTML = '<div style="text-align:center;padding:16px;color:var(--text-muted);font-size:12px"><i class="fas fa-check-circle" style="color:var(--accent);margin-right:6px"></i>Todas las agencias están dentro del rango óptimo. Sin redistribución necesaria.</div>';
+  } else {
+    deficits.forEach(ag => {
+      const need = ag.mo.Z - ag.bal;
+      const from = excedentes[0];
+      const src = from ? from.n : 'Bóveda Central';
+      rediv.innerHTML += `
+        <div style="display:flex;align-items:center;gap:12px;padding:10px 14px;background:#fef8f0;border:1px solid oklch(0.72 0.15 75/0.3);border-radius:6px">
+          <i class="fas fa-arrow-right" style="color:var(--accent-amber);font-size:12px"></i>
+          <div style="flex:1;font-size:12px"><strong>${src}</strong> → <strong>${ag.n}</strong></div>
+          <div style="font-family:var(--font-mono);font-size:12px;color:oklch(0.45 0.15 15);font-weight:600">${fK(need)}</div>
+          <span class="chip chip-warn">Transferir</span>
+        </div>`;
+    });
+    excedentes.forEach(ag => {
+      const exc = ag.bal - ag.mo.Z;
+      rediv.innerHTML += `
+        <div style="display:flex;align-items:center;gap:12px;padding:10px 14px;background:#f0faf4;border:1px solid oklch(0.62 0.17 162/0.3);border-radius:6px">
+          <i class="fas fa-arrow-up" style="color:var(--accent);font-size:12px"></i>
+          <div style="flex:1;font-size:12px"><strong>${ag.n}</strong> → Inversiones / Bóveda Central</div>
+          <div style="font-family:var(--font-mono);font-size:12px;color:var(--accent);font-weight:600">${fK(exc)}</div>
+          <span class="chip chip-ok">Invertir</span>
+        </div>`;
+    });
+  }
+}
+
+// Edit balance inline
+function editBal(idx, cell) {
+  const cur = moResults[idx].bal;
+  cell.innerHTML = `<input type="number" class="edit-cell" style="border:none;background:transparent;width:90px"
+    value="${cur}" onblur="saveBal(${idx},this,event.target.parentElement)"
+    onkeydown="if(event.key==='Enter')this.blur()">`;
+  cell.querySelector('input').focus();
+  cell.querySelector('input').select();
+}
+function saveBal(idx, input, cell) {
+  const v = +input.value;
+  if(v > 0) { balances[idx] = v; moResults[idx].bal = v; }
+  recalcAll();
+}
+
+// ══════════════════════════════════════════════════
+// TAB 4: EXPOSICIÓN AL RIESGO
+// ══════════════════════════════════════════════════
+function renderRiesgo() {
+  // Rings
+  const ok = moResults.filter(r=>r.status==='ok').length;
+  const total = moResults.length;
+  const okPct = ok/total;
+  const riskPct = 1 - okPct;
+  const circ = 2 * Math.PI * 32;
+  document.getElementById('ring-ok').style.strokeDashoffset = circ * (1 - okPct);
+  document.getElementById('ring-risk').style.strokeDashoffset = circ * (1 - riskPct);
+  document.getElementById('ring-ok-val').textContent = ok + '/' + total;
+  document.getElementById('ring-risk-val').textContent = (total-ok) + '/' + total;
+
+  // Executive summary
+  const underCount = moResults.filter(r=>r.status==='under'||r.status==='critical').length;
+  const overCount = moResults.filter(r=>r.status==='over'||r.status==='warn-high').length;
+  const totalBal = moResults.reduce((a,r)=>a+r.bal,0);
+  const totalZ = moResults.reduce((a,r)=>a+r.mo.Z,0);
+  document.getElementById('exec-summary').innerHTML = `
+    La cooperativa mantiene una liquidez total de <strong>${fK(totalBal)}</strong> frente a un requerimiento
+    óptimo de <strong>${fK(totalZ)}</strong> según el modelo Miller-Orr.
+    <strong>${ok} de ${total}</strong> agencias se encuentran dentro del rango óptimo.
+    ${underCount > 0 ? `<strong style="color:oklch(0.45 0.15 15)">${underCount} agencia${underCount>1?'s':''} presentan saldo bajo el mínimo crítico</strong> y requieren atención inmediata.` : ''}
+    ${overCount > 0 ? `<strong style="color:oklch(0.48 0.13 75)">${overCount} agencia${overCount>1?'s':''} tienen excedente</strong> susceptible de inversión.` : ''}
+  `;
+
+  // Heatmap
+  const grid = document.getElementById('heatmap-grid');
+  grid.innerHTML = '';
+  moResults.forEach(r => {
+    const {mo, status} = r;
+    const distFromL = ((r.bal - mo.L) / mo.L * 100);
+    const colors = {
+      ok: {bg:'oklch(0.62 0.17 162/0.12)',fg:'oklch(0.35 0.14 162)'},
+      'warn-high': {bg:'oklch(0.72 0.15 75/0.15)',fg:'oklch(0.45 0.13 75)'},
+      over: {bg:'oklch(0.72 0.15 75/0.2)',fg:'oklch(0.42 0.13 75)'},
+      under: {bg:'oklch(0.58 0.18 15/0.12)',fg:'oklch(0.40 0.15 15)'},
+      critical: {bg:'#fde8e8',fg:'#c0392b'},
+    }[status] || {bg:'#f0f4f8',fg:'#6b7e94'};
+    const div = document.createElement('div');
+    div.className = 'heat-cell';
+    div.style.background = colors.bg;
+    div.innerHTML = `
+      <div class="heat-name" style="color:${colors.fg}">${r.n}</div>
+      <div class="heat-val" style="color:${colors.fg}">${fK(r.bal)}</div>
+      <div class="heat-label" style="color:${colors.fg}">
+        ${distFromL >= 0 ? '+' : ''}${distFromL.toFixed(0)}% vs L
+      </div>
+    `;
+    grid.appendChild(div);
+  });
+
+  // Risk metrics
+  const metricsEl = document.getElementById('risk-metrics');
+  const totalShortfall = moResults.filter(r=>r.bal<r.mo.L).reduce((a,r)=>a+(r.mo.Z-r.bal),0);
+  const totalExcess = moResults.filter(r=>r.bal>r.mo.H).reduce((a,r)=>a+(r.bal-r.mo.Z),0);
+  const avgUtil = moResults.reduce((a,r)=>a+(r.bal/r.mo.Z),0)/moResults.length*100;
+  const metrics = [
+    {label:'Déficit total (agencias bajo L)', val: fK(totalShortfall), color:'oklch(0.58 0.18 15)', icon:'fas fa-exclamation-triangle'},
+    {label:'Excedente total (agencias sobre H)', val: fK(totalExcess), color:'var(--accent-amber)', icon:'fas fa-arrow-up'},
+    {label:'Utilización promedio de cupo (bal/Z)', val: fP(avgUtil), color:'var(--accent-blue)', icon:'fas fa-tachometer-alt'},
+    {label:'VaR 95% cooperativa (1 día)', val: fK(Math.sqrt(AGENCIAS.reduce((a,ag)=>a+ag.sig2,0))*1.645), color:'oklch(0.45 0.15 15)', icon:'fas fa-chart-area'},
+  ];
+  metricsEl.innerHTML = '';
+  metrics.forEach(m => {
+    metricsEl.innerHTML += `
+      <div style="display:flex;align-items:center;gap:12px;padding:8px 0;border-bottom:1px solid var(--border)">
+        <i class="${m.icon}" style="color:${m.color};font-size:12px;width:16px;text-align:center"></i>
+        <div style="flex:1;font-size:12px;color:var(--text-muted)">${m.label}</div>
+        <div style="font-family:var(--font-mono);font-size:13px;font-weight:600;color:${m.color}">${m.val}</div>
+      </div>`;
+  });
+  metricsEl.querySelector('div:last-child').style.borderBottom = 'none';
+
+  // Alerts
+  const alertsEl = document.getElementById('alerts-body');
+  alertsEl.innerHTML = '';
+  const alerts = moResults.filter(r => r.status !== 'ok').map(r => {
+    const isRisk = r.status === 'critical' || r.status === 'under';
+    return {
+      n: r.n, status: r.status,
+      msg: r.status === 'critical' ? `Saldo ${fK(r.bal)} muy por debajo del mínimo ${fK(r.mo.L)}. Acción urgente.`
+        : r.status === 'under' ? `Saldo ${fK(r.bal)} bajo mínimo ${fK(r.mo.L)}. Solicitar fondos.`
+        : r.status === 'over' ? `Excedente ${fK(r.bal-r.mo.H)} sobre el máximo. Invertir.`
+        : `Saldo próximo al máximo. Monitorear.`,
+      chip: isRisk ? 'chip-risk' : 'chip-warn',
+      icon: isRisk ? 'fas fa-exclamation-circle' : 'fas fa-exclamation-triangle',
+      color: isRisk ? 'oklch(0.58 0.18 15)' : 'var(--accent-amber)',
+    };
+  });
+  if(!alerts.length) {
+    alertsEl.innerHTML = '<div style="text-align:center;padding:12px;color:var(--text-muted);font-size:12px"><i class="fas fa-check-circle" style="color:var(--accent);margin-right:6px"></i>Sin alertas activas</div>';
+  } else {
+    alerts.forEach(a => {
+      alertsEl.innerHTML += `
+        <div style="display:flex;align-items:flex-start;gap:10px;padding:8px 12px;background:#fafbfd;border-radius:6px;border:1px solid var(--border)">
+          <i class="${a.icon}" style="color:${a.color};margin-top:2px;font-size:12px"></i>
+          <div style="flex:1">
+            <div style="font-size:12px;font-weight:500;color:var(--text)">${a.n}</div>
+            <div style="font-size:11px;color:var(--text-muted);margin-top:1px">${a.msg}</div>
+          </div>
+          <span class="chip ${a.chip}" style="flex-shrink:0">${{critical:'Crítico',under:'Déficit',over:'Excedente','warn-high':'Límite'}[a.status]}</span>
+        </div>`;
+    });
+  }
+
+  // Scenarios
+  const scenEl = document.getElementById('scenarios-grid');
+  const scenarios = [
+    {title:'Escenario Base', desc:'Condiciones actuales de mercado', shock:0, color:'var(--accent)'},
+    {title:'Retiro Masivo −20%', desc:'Retiro súbito del 20% de depósitos a la vista en un día', shock:-0.20, color:'var(--accent-amber)'},
+    {title:'Corte de Liquidez −40%', desc:'Crisis sistémica: caída del 40% en saldos disponibles', shock:-0.40, color:'oklch(0.58 0.18 15)'},
+    {title:'Escenario Severo −60%', desc:'Escenario extremo para prueba de estrés regulatoria', shock:-0.60, color:'#c0392b'},
+  ];
+  scenEl.innerHTML = '';
+  scenarios.forEach(s => {
+    const shockedBals = moResults.map(r => r.bal * (1 + s.shock));
+    const defCount = shockedBals.filter((b,i)=>b<moResults[i].mo.L).length;
+    const shortfall = shockedBals.map((b,i)=>Math.max(0,moResults[i].mo.Z-b)).reduce((a,v)=>a+v,0);
+    scenEl.innerHTML += `
+      <div class="scenario-card" style="border-top:3px solid ${s.color}">
+        <div class="scenario-title">${s.title}</div>
+        <div class="scenario-desc">${s.desc}</div>
+        <div style="margin:8px 0;border-top:1px solid var(--border)"></div>
+        <div style="display:flex;justify-content:space-between;align-items:center">
+          <div style="font-size:10.5px;color:var(--text-muted)">Agencias en déficit</div>
+          <div style="font-family:var(--font-mono);font-size:14px;font-weight:600;color:${s.color}">${defCount} / ${moResults.length}</div>
+        </div>
+        <div style="display:flex;justify-content:space-between;align-items:center">
+          <div style="font-size:10.5px;color:var(--text-muted)">Brecha de liquidez</div>
+          <div style="font-family:var(--font-mono);font-size:13px;font-weight:600;color:${s.color}">${fK(shortfall)}</div>
+        </div>
+      </div>`;
+  });
+
+  // Exposure table
+  const expBody = document.getElementById('exposure-body');
+  expBody.innerHTML = '';
+  let sumBal=0, sumShort=0, sumVaR=0;
+  moResults.forEach(r => {
+    const {mo, status} = r;
+    const excess = r.bal - mo.Z;
+    const sigma = Math.sqrt(r.sig2);
+    const var95 = sigma * 1.645;
+    const probDef = Math.max(0, (1 - (r.bal - mo.L) / (2 * sigma)) * 100);
+    const riskLvl = status==='critical'?'chip-critical':status==='under'?'chip-risk':status==='ok'?'chip-ok':'chip-warn';
+    const riskTxt = {ok:'Bajo',over:'Medio',under:'Alto',critical:'Crítico','warn-high':'Medio'}[status];
+    sumBal += r.bal; sumShort += Math.max(0, mo.Z - r.bal); sumVaR += var95;
+    const tr = document.createElement('tr');
+    tr.innerHTML = `
+      <td style="font-weight:500">${r.n}</td>
+      <td class="r">${fK(r.bal)}</td>
+      <td class="r" style="color:oklch(0.48 0.13 75)">${fK(mo.L)}</td>
+      <td class="r" style="color:var(--accent)">${fK(mo.Z)}</td>
+      <td class="r" style="color:oklch(0.45 0.15 15)">${fK(mo.H)}</td>
+      <td class="r" style="color:${excess>=0?'var(--accent)':'oklch(0.58 0.18 15)'};font-weight:600">${fK(excess,true)}</td>
+      <td class="r">${fK(var95)}</td>
+      <td class="r">${Math.min(probDef,100).toFixed(1)}%</td>
+      <td><span class="chip ${riskLvl}">${riskTxt}</span></td>
+    `;
+    expBody.appendChild(tr);
+  });
+  document.getElementById('exposure-total').innerHTML = `
+    <td>TOTAL COOPERATIVA</td>
+    <td class="r">${fK(sumBal)}</td>
+    <td class="r" colspan="3"></td>
+    <td class="r" style="color:${sumBal-moResults.reduce((a,r)=>a+r.mo.Z,0)>=0?'var(--accent)':'oklch(0.58 0.18 15)'}">${fK(sumBal-moResults.reduce((a,r)=>a+r.mo.Z,0),true)}</td>
+    <td class="r">${fK(sumVaR)}</td>
+    <td class="r" colspan="2"></td>
+  `;
+}
+
+// ══════════════════════════════════════════════════
+// MAIN RECALC
+// ══════════════════════════════════════════════════
+function recalcAll() {
+  moResults = AGENCIAS.map((ag, i) => {
+    const mo = getMO(i);
+    const bal = balances[i];
+    return { ...ag, bal, mo, sig2: overrides[i].sig2 !== null ? overrides[i].sig2 : ag.sig2,
+      status: riskStatus(bal, mo) };
+  });
+  renderCupos();
+  renderRiesgo();
+}
+
+// ══════════════════════════════════════════════════
+// INIT
+// ══════════════════════════════════════════════════
+renderDatos();
+renderOverrides();
+recalcAll();
+</script>
+</body>
+</html>

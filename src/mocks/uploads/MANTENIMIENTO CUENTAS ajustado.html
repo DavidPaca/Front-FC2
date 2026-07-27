@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <title>Mantenimiento de Cuentas</title>
+  <style>
+    body {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      height: 100vh;
+      margin: 0;
+      font-family: Arial, sans-serif;
+      background-color: #ecf0f1;
+    }
+    .form-container {
+      background-color: #fff;
+      padding: 40px;
+      border-radius: 8px;
+      box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+      width: 400px;
+    }
+    .form-container h2 {
+      margin-bottom: 20px;
+      color: #2c3e50;
+      text-align: center;
+    }
+    .form-container label {
+      display: block;
+      margin: 10px 0 5px;
+      font-weight: bold;
+    }
+    .form-container input,
+    .form-container select {
+      width: 100%;
+      padding: 10px;
+      margin-bottom: 15px;
+      border: 1px solid #bdc3c7;
+      border-radius: 4px;
+    }
+    .form-container button {
+      width: 100%;
+      padding: 10px;
+      background-color: #2c3e50;
+      color: white;
+      border: none;
+      border-radius: 4px;
+      cursor: pointer;
+    }
+    .form-container button:hover {
+      background-color: #34495e;
+    }
+    /* Estilos para los campos de asignación */
+    .asignacion-campos {
+      display: flex;
+      gap: 10px;
+    }
+    .asignacion-campos input {
+      flex: 1;
+      margin-bottom: 0;
+    }
+  </style>
+</head>
+<body>
+  <div class="form-container">
+    <h2>Mantenimiento de Cuentas</h2>
+    <form>
+      <label for="institucion">Institución financiera:</label>
+      <input type="text" id="institucion" name="institucion" required>
+
+      <label for="tipo_cuenta">Tipo de cuenta:</label>
+      <select id="tipo_cuenta" name="tipo_cuenta" required>
+        <option value="">Seleccione...</option>
+        <option value="corriente">Cuenta Corriente</option>
+        <option value="ahorros">Cuenta de Ahorros</option>
+      </select>
+
+      <label for="numero_cuenta">Número de cuenta:</label>
+      <input type="text" id="numero_cuenta" name="numero_cuenta" required>
+
+      <label for="codigo_contable">Código contable:</label>
+      <input type="text" id="codigo_contable" name="codigo_contable" required>
+
+      <label for="asignacion_oficinas">Asignación a Oficinas:</label>
+      <div class="asignacion-campos">
+        <input type="text" id="oficina1" name="oficina1" placeholder="1" required>
+        <input type="text" id="oficina2" name="oficina2" placeholder="2" required>
+        <input type="text" id="oficina3" name="oficina3" placeholder="3" required>
+      </div>
+
+      <button type="submit">Guardar Cuenta</button>
+    </form>
+  </div>
+</body>
+</html>

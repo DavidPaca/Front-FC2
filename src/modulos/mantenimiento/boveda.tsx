@@ -189,57 +189,57 @@ const Boveda = () => {
             title: "Nombre de la Agencia",
             dataIndex: "agenciaNombre",
             key: "agenciaNombre",
-            render: (text) => <span className="text-slate-600">{text}</span>,
+            render: (text) => <span className="text-[10px] text-slate-600">{text}</span>,
         },
         {
             title: "Código de Bóveda",
             dataIndex: "codigo",
             key: "codigo",
             sorter: (a, b) => a.codigo.localeCompare(b.codigo),
-            render: (text) => <span className="font-medium text-slate-700">{text}</span>,
+            render: (text) => <span className="text-[10px] font-medium text-slate-700">{text}</span>,
         },
         {
             title: "Responsable",
             dataIndex: "responsableNombre",
             key: "responsableNombre",
-            render: (text) => <span className="text-slate-600">{text}</span>,
+            render: (text) => <span className="text-[10px] text-slate-600">{text}</span>,
         },
         {
             title: "Cupo Inferior",
             dataIndex: "limiteInferior",
             key: "limiteInferior",
-            render: (text) => <span className="text-slate-600">{text}</span>,
+            render: (text) => <span className="text-[10px] text-slate-600">{text}</span>,
         },
         {
             title: "Cupo Superior",
             dataIndex: "limiteSuperior",
             key: "limiteSuperior",
-            render: (text) => <span className="text-slate-600">{text}</span>,
+            render: (text) => <span className="text-[10px] text-slate-600">{text}</span>,
         },
         {
             title: "Saldo Óptimo",
             dataIndex: "saldoOptimo",
             key: "saldoOptimo",
-            render: (text) => <span className="text-slate-600">{text}</span>,
+            render: (text) => <span className="text-[10px] text-slate-600">{text}</span>,
         },
         {
             title: "Acciones",
             key: "acciones",
             className: "text-center",
-            width: 120,
+            width: 90,
             render: (_, record) => (
-                <Space size="middle" className="justify-center">
+                <Space size="small" className="justify-center">
                     <Tooltip title="Editar">
                         <Button
                             type="text"
-                            icon={<EditOutlined className="text-blue-600 hover:text-blue-800 text-base" />}
+                            icon={<EditOutlined className="text-blue-600 hover:text-blue-800 text-sm" />}
                             onClick={() => modalUpdate(record)}
                         />
                     </Tooltip>
                     <Tooltip title="Eliminar">
                         <Button
                             type="text"
-                            icon={<DeleteOutlined className="text-red-500 hover:text-red-700 text-base" />}
+                            icon={<DeleteOutlined className="text-red-500 hover:text-red-700 text-sm" />}
                             onClick={() => {
                                 handleBovedaDelete(record);
                                 console.log("Eliminar Agencia: ", record);
@@ -258,18 +258,18 @@ const Boveda = () => {
     );
 
     return (
-        <div className="space-y-4 p-2">
+        <div className="space-y-2 p-1">
             {/* BLOQUE 1: Encabezado de Página */}
-            <div className="bg-white rounded-2xl p-6 shadow-sm hover:shadow-md border border-slate-100 border-l-8 border-l-blue-600 flex flex-col md:flex-row md:items-center md:justify-between gap-4 transition-all duration-300">
-                <div className="flex items-center space-x-4">
-                    <div className="bg-gradient-to-br from-blue-50 to-blue-100 p-3.5 rounded-xl flex items-center justify-center shadow-inner border border-blue-200/50">
-                        <FolderOpenOutlined className="text-blue-600 text-2xl transition-transform duration-300 hover:scale-110" />
+            <div className="bg-white rounded-2xl p-3 shadow-sm hover:shadow-md border border-slate-100 border-l-8 border-l-blue-600 flex flex-col md:flex-row md:items-center md:justify-between gap-2 transition-all duration-300">
+                <div className="flex items-center space-x-2">
+                    <div className="bg-gradient-to-br from-blue-50 to-blue-100 p-2 rounded-xl flex items-center justify-center shadow-inner border border-blue-200/50">
+                        <FolderOpenOutlined className="text-blue-600 text-lg transition-transform duration-300 hover:scale-110" />
                     </div>
                     <div className="space-y-0.5">
-                        <h1 className="text-2xl md:text-3xl font-black text-slate-800 tracking-tight leading-none">
+                        <h1 className="text-base md:text-lg font-black text-slate-800 tracking-tight leading-none">
                             Bóvedas
                         </h1>
-                        <p className="text-xs md:text-sm text-slate-400 font-medium">
+                        <p className="text-[10px] text-slate-400 font-medium">
                             Gestión y administración de bóvedas de la cooperativa
                         </p>
                     </div>
@@ -277,23 +277,25 @@ const Boveda = () => {
             </div>
 
             {/* BLOQUE 2: Contenido Principal (Barra de Herramientas + Tabla de Antd) */}
-            <div className="bg-white rounded-2xl p-6 shadow-md border border-gray-100 space-y-4">
+            <div className="bg-white rounded-2xl p-3 shadow-md border border-gray-100 space-y-2">
                 {/* BARRA DE FILTROS Y ACCIONES SUPERIORES */}
-                <div className="flex flex-col sm:flex-row justify-between items-center gap-3 bg-slate-50 p-3 rounded-xl border border-slate-200">
+                <div className="flex flex-col sm:flex-row justify-between items-center gap-1.5 bg-slate-50 p-1.5 rounded-xl border border-slate-200">
                     <Input
                         placeholder="Buscar agencia por nombre o ubicación..."
                         prefix={<SearchOutlined className="text-gray-400" />}
                         value={searchText}
                         onChange={(e) => setSearchText(e.target.value)}
-                        className="w-full sm:w-80 rounded-lg"
+                        className="w-full sm:w-64 rounded-lg"
                         allowClear
+                        size="small"
                     />
 
-                    <div className="flex items-center gap-2 w-full sm:w-auto justify-end">
+                    <div className="flex items-center gap-1.5 w-full sm:w-auto justify-end">
                         <Button
                             icon={<DownloadOutlined />}
                             loading={isExporting}
                             className="border-slate-300 rounded-lg text-slate-600 font-medium hover:text-blue-600"
+                            size="small"
                             onClick={() =>
                                 console.log("Exportando...")}
                         >
@@ -303,6 +305,7 @@ const Boveda = () => {
                             type="primary"
                             icon={<PlusOutlined />}
                             className="bg-blue-600 hover:bg-blue-700 border-none rounded-lg font-medium shadow-sm"
+                            size="small"
                             onClick={createModal}
                         >
                             Nueva Agencia
@@ -317,12 +320,12 @@ const Boveda = () => {
                         columns={columns}
                         // rowKey={(record) => record.agenciaID || record.nombre}
                         rowKey={(record) => record.bovedaID} // Usa bovedaID directo ya que es único y numérico
-                        size="middle"
+                        size="small"
                         loading={isLoading}
                         scroll={{ x: "max-content" }}
                         locale={{ emptyText: "No hay registros disponibles" }}
                         pagination={{
-                            defaultPageSize: 12,
+                            defaultPageSize: 10,
                             showSizeChanger: true,
                             pageSizeOptions: ["10", "12", "20", "50"],
                             showTotal: (total, range) => `Registros ${range[0]}-${range[1]} de ${total}`,

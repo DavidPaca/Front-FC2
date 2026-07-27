@@ -1,0 +1,581 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <title>Dashboard Cupos de Liquidez — Modelo Miller-Orr</title>
+  <link rel="stylesheet" href="shared.css">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+  <style>
+    /* ─── Miller-Orr visual ─── */
+    .mo-card {
+      background: white; border: 1px solid var(--border); border-radius: 8px;
+      padding: 16px; cursor: pointer; transition: box-shadow 0.15s, border-color 0.15s;
+      position: relative; overflow: hidden;
+    }
+    .mo-card:hover { box-shadow: 0 4px 20px rgba(0,0,0,0.1); border-color: #b0c0d4; }
+    .mo-card.selected { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-dim); }
+
+    .mo-chart {
+      height: 80px; position: relative; margin: 10px 0 4px;
+      background: #f8fafc; border-radius: 5px; overflow: hidden;
+    }
+    /* Zones */
+    .zone { position: absolute; left: 0; right: 0; }
+    .zone-upper { background: oklch(0.58 0.18 15/0.06); }
+    .zone-optimal { background: oklch(0.62 0.17 162/0.08); }
+    .zone-lower { background: oklch(0.72 0.15 75/0.08); }
+    /* Lines */
+    .mo-line {
+      position: absolute; left: 0; right: 0; height: 1.5px;
+    }
+    .mo-line.max-line { background: oklch(0.58 0.18 15/0.6); }
+    .mo-line.opt-line { background: var(--accent); stroke-dasharray: 4; }
+    .mo-line.min-line { background: oklch(0.72 0.15 75); }
+    /* Balance dot */
+    .balance-dot {
+      position: absolute; width: 8px; height: 8px; border-radius: 50%;
+      background: #1a2535; border: 2px solid white;
+      box-shadow: 0 1px 4px rgba(0,0,0,0.3);
+      transform: translate(-50%, 50%);
+    }
+    /* Sparkline path */
+    .spark-svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+
+    .mo-labels { display: flex; flex-direction: column; gap: 3px; margin-top: 6px; }
+    .mo-label-row {
+      display: flex; align-items: center; justify-content: space-between;
+      font-size: 10px;
+    }
+    .mo-label-name { display: flex; align-items: center; gap: 5px; color: var(--text-muted); }
+    .mo-label-dot { width: 7px; height: 7px; border-radius: 50%; flex-shrink: 0; }
+    .mo-label-val { font-family: var(--font-mono); font-weight: 500; color: var(--text); }
+
+    /* Status chips */
+    .chip { display:inline-flex;align-items:center;gap:4px;font-size:10.5px;font-weight:500;padding:2px 8px;border-radius:20px; }
+    .chip-ok { background:oklch(0.62 0.17 162/0.1);color:oklch(0.42 0.14 162); }
+    .chip-warn { background:oklch(0.72 0.15 75/0.12);color:oklch(0.48 0.13 75); }
+    .chip-over { background:oklch(0.58 0.18 15/0.1);color:oklch(0.45 0.15 15); }
+    .chip-under { background:oklch(0.72 0.15 75/0.12);color:oklch(0.48 0.13 75); }
+
+    /* Calculator panel */
+    .calc-panel {
+      background: #0d1520; border-radius: 8px; padding: 20px; color: #c8d4e3;
+    }
+    .calc-title { font-size: 12px; font-weight: 600; color: #e8f0f8;
+      margin-bottom: 16px; display:flex;align-items:center;gap:8px; }
+    .calc-field { margin-bottom: 12px; }
+    .calc-label { font-size: 10.5px; color: #8fa8c4; margin-bottom: 4px; }
+    .calc-input {
+      width: 100%; padding: 7px 10px; background: rgba(255,255,255,0.06);
+      border: 1px solid rgba(255,255,255,0.1); border-radius: 4px;
+      color: #e8f0f8; font-family: var(--font-mono); font-size: 12.5px;
+      outline: none; transition: border-color 0.15s;
+    }
+    .calc-input:focus { border-color: var(--accent); }
+    .calc-result {
+      display: flex; flex-direction: column; gap: 10px;
+      margin-top: 16px; padding-top: 16px; border-top: 1px solid rgba(255,255,255,0.08);
+    }
+    .calc-res-row {
+      display: flex; justify-content: space-between; align-items: center;
+    }
+    .calc-res-label { font-size: 11px; color: #8fa8c4; }
+    .calc-res-val { font-family: var(--font-mono); font-size: 14px; font-weight: 600; }
+    .val-min { color: oklch(0.72 0.15 75); }
+    .val-opt { color: var(--accent); }
+    .val-max { color: oklch(0.58 0.18 15 / 0.9); }
+
+    .formula-box {
+      background: rgba(255,255,255,0.04); border-radius: 6px; padding: 12px;
+      margin-top: 12px; font-size: 10.5px; color: #7090b0; line-height: 1.7;
+    }
+    .formula-box span { color: var(--accent); font-family: var(--font-mono); }
+
+    /* Grid of MO cards */
+    .mo-grid {
+      display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 12px;
+    }
+
+    .ag-detail-mo {
+      display: none; background: white; border: 1px solid var(--border);
+      border-radius: 8px; padding: 20px; margin-top: 0;
+    }
+    .ag-detail-mo.open { display: block; }
+
+    .mo-detail-bar {
+      height: 24px; border-radius: 6px; background: #eef1f6;
+      position: relative; overflow: visible; margin: 16px 0 8px;
+    }
+    .mo-detail-zone-low { position:absolute;left:0;top:0;bottom:0;background:oklch(0.72 0.15 75/0.2);border-radius:6px 0 0 6px; }
+    .mo-detail-zone-ok { position:absolute;top:0;bottom:0;background:oklch(0.62 0.17 162/0.15); }
+    .mo-detail-zone-high { position:absolute;top:0;bottom:0;background:oklch(0.58 0.18 15/0.12);border-radius:0 6px 6px 0; }
+    .mo-detail-bal {
+      position:absolute;top:-4px;bottom:-4px;width:4px;border-radius:2px;
+      background:#1a2535;
+    }
+    .mo-detail-label {
+      position:absolute;top:-22px;transform:translateX(-50%);
+      font-size:9.5px;font-family:var(--font-mono);color:var(--text-muted);white-space:nowrap;
+    }
+    .mo-detail-line {
+      position:absolute;top:0;bottom:0;width:1.5px;
+    }
+    .mo-detail-line.min { background:oklch(0.72 0.15 75); }
+    .mo-detail-line.opt { background:var(--accent); }
+    .mo-detail-line.max { background:oklch(0.58 0.18 15 / 0.7); }
+
+    .hist-table { width:100%;border-collapse:collapse;font-size:12px;margin-top:16px; }
+    .hist-table th { padding:7px 12px;text-align:left;font-size:10px;text-transform:uppercase;
+      letter-spacing:0.07em;color:var(--text-muted);border-bottom:1px solid var(--border);
+      font-weight:600;background:#f8fafc; }
+    .hist-table th:not(:first-child) { text-align:right; }
+    .hist-table td { padding:8px 12px;border-bottom:1px solid #f0f2f7; }
+    .hist-table td:not(:first-child) { text-align:right;font-family:var(--font-mono);font-size:11.5px; }
+    .hist-table tr:last-child td { border-bottom:none; }
+  </style>
+</head>
+<body>
+<div class="page">
+  <div class="page-bar">
+    <div>
+      <div class="page-bar-title">Dashboard de Cupos de Liquidez — Modelo Miller-Orr</div>
+      <div class="page-bar-path"><span>Reportes</span><span>›</span><span>Dashboard de Cupos</span></div>
+    </div>
+  </div>
+
+  <div class="page-content">
+
+    <div class="toolbar">
+      <button class="btn btn-primary" onclick="recalcAll()"><i class="fas fa-calculator"></i> Recalcular Cupos</button>
+      <button class="btn btn-secondary"><i class="fas fa-file-excel"></i> Exportar</button>
+      <div style="margin-left:auto;font-size:11px;color:var(--text-muted)">
+        Metodología: <strong style="color:var(--text)">Miller-Orr (1966)</strong> · Parámetros globales aplicables por agencia
+      </div>
+    </div>
+
+    <div style="display:grid;grid-template-columns:1fr 280px;gap:16px;align-items:start">
+
+      <!-- Left: cards + detail -->
+      <div style="display:flex;flex-direction:column;gap:14px">
+
+        <!-- Summary KPIs -->
+        <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:12px">
+          <div style="background:white;border:1px solid var(--border);border-radius:8px;padding:12px 14px;border-top:3px solid var(--accent)">
+            <div style="font-size:10px;font-weight:600;text-transform:uppercase;letter-spacing:0.07em;color:var(--text-muted)">Agencias en rango</div>
+            <div style="font-family:var(--font-mono);font-size:22px;font-weight:500;color:var(--accent)" id="s-ok">—</div>
+            <div style="font-size:10.5px;color:var(--text-muted)">Dentro de Miller-Orr</div>
+          </div>
+          <div style="background:white;border:1px solid var(--border);border-radius:8px;padding:12px 14px;border-top:3px solid var(--accent-amber)">
+            <div style="font-size:10px;font-weight:600;text-transform:uppercase;letter-spacing:0.07em;color:var(--text-muted)">Sobre el máximo</div>
+            <div style="font-family:var(--font-mono);font-size:22px;font-weight:500;color:var(--accent-amber)" id="s-over">—</div>
+            <div style="font-size:10.5px;color:var(--text-muted)">Invertir / transferir</div>
+          </div>
+          <div style="background:white;border:1px solid var(--border);border-radius:8px;padding:12px 14px;border-top:3px solid oklch(0.58 0.18 15)">
+            <div style="font-size:10px;font-weight:600;text-transform:uppercase;letter-spacing:0.07em;color:var(--text-muted)">Bajo el mínimo</div>
+            <div style="font-family:var(--font-mono);font-size:22px;font-weight:500;color:oklch(0.58 0.18 15)" id="s-under">—</div>
+            <div style="font-size:10.5px;color:var(--text-muted)">Transferencia urgente</div>
+          </div>
+          <div style="background:white;border:1px solid var(--border);border-radius:8px;padding:12px 14px;border-top:3px solid var(--accent-blue)">
+            <div style="font-size:10px;font-weight:600;text-transform:uppercase;letter-spacing:0.07em;color:var(--text-muted)">Costo tasa diaria</div>
+            <div style="font-family:var(--font-mono);font-size:22px;font-weight:500;color:var(--accent-blue)" id="s-rate">—</div>
+            <div style="font-size:10.5px;color:var(--text-muted)">Parámetro global i</div>
+          </div>
+        </div>
+
+        <!-- MO Agency Grid -->
+        <div class="card">
+          <div class="card-header">
+            <div class="card-header-icon"><i class="fas fa-sliders-h"></i></div>
+            <div>
+              <div class="card-header-title">Cupos por Agencia — Miller-Orr</div>
+              <div class="card-header-sub">Clic en una agencia para ver el análisis detallado</div>
+            </div>
+          </div>
+          <div class="card-body">
+            <div class="mo-grid" id="mo-grid"></div>
+          </div>
+        </div>
+
+        <!-- Agency detail -->
+        <div class="ag-detail-mo" id="ag-detail-mo">
+          <div style="display:flex;align-items:center;gap:10px;margin-bottom:16px">
+            <div class="card-header-icon"><i class="fas fa-chart-area"></i></div>
+            <div style="flex:1">
+              <div class="card-header-title" id="mo-detail-name">Agencia</div>
+              <div class="card-header-sub" id="mo-detail-sub">Análisis Miller-Orr</div>
+            </div>
+            <button class="btn btn-secondary" style="padding:5px 10px;font-size:11px"
+              onclick="document.getElementById('ag-detail-mo').classList.remove('open')">
+              <i class="fas fa-times"></i>
+            </button>
+          </div>
+
+          <!-- Zone bar -->
+          <div style="font-size:11px;color:var(--text-muted);margin-bottom:30px">Posición del saldo actual en el rango Miller-Orr:</div>
+          <div class="mo-detail-bar" id="mo-detail-bar">
+            <div class="mo-detail-zone-low" id="zone-low"></div>
+            <div class="mo-detail-zone-ok" id="zone-ok"></div>
+            <div class="mo-detail-zone-high" id="zone-high"></div>
+            <div class="mo-detail-line min" id="line-min" style="left:0%"></div>
+            <div style="position:absolute;top:-22px;font-size:9.5px;font-family:var(--font-mono);color:oklch(0.48 0.13 75)" id="lbl-min">L</div>
+            <div class="mo-detail-line opt" id="line-opt" style="left:50%"></div>
+            <div style="position:absolute;top:-22px;font-size:9.5px;font-family:var(--font-mono);color:var(--accent)" id="lbl-opt">Z</div>
+            <div class="mo-detail-line max" id="line-max" style="left:100%"></div>
+            <div style="position:absolute;top:-22px;font-size:9.5px;font-family:var(--font-mono);color:oklch(0.45 0.15 15)" id="lbl-max">H</div>
+            <div class="mo-detail-bal" id="bal-marker" style="left:50%"></div>
+            <div style="position:absolute;bottom:-20px;font-size:9.5px;font-family:var(--font-mono);color:#1a2535;font-weight:600" id="lbl-bal">Saldo</div>
+          </div>
+
+          <!-- Legend -->
+          <div style="display:flex;gap:16px;margin-top:8px;flex-wrap:wrap">
+            <div style="display:flex;align-items:center;gap:5px;font-size:10.5px;color:var(--text-muted)">
+              <div style="width:10px;height:3px;background:oklch(0.72 0.15 75);border-radius:2px"></div> L = Mínimo crítico
+            </div>
+            <div style="display:flex;align-items:center;gap:5px;font-size:10.5px;color:var(--text-muted)">
+              <div style="width:10px;height:3px;background:var(--accent);border-radius:2px"></div> Z = Cupo óptimo (retorno)
+            </div>
+            <div style="display:flex;align-items:center;gap:5px;font-size:10.5px;color:var(--text-muted)">
+              <div style="width:10px;height:3px;background:oklch(0.58 0.18 15/0.7);border-radius:2px"></div> H = Cupo máximo
+            </div>
+            <div style="display:flex;align-items:center;gap:5px;font-size:10.5px;color:var(--text-muted)">
+              <div style="width:8px;height:8px;border-radius:50%;background:#1a2535;border:2px solid white;box-shadow:0 1px 3px rgba(0,0,0,0.3)"></div> Saldo actual
+            </div>
+          </div>
+
+          <!-- Historical -->
+          <table class="hist-table">
+            <thead>
+              <tr>
+                <th>Fecha</th>
+                <th>Saldo</th>
+                <th>L (Mín)</th>
+                <th>Z (Óptimo)</th>
+                <th>H (Máx)</th>
+                <th>Acción Recomendada</th>
+              </tr>
+            </thead>
+            <tbody id="mo-hist-body"></tbody>
+          </table>
+        </div>
+
+        <!-- Full summary table -->
+        <div class="card">
+          <div class="card-header">
+            <div class="card-header-icon" style="background:oklch(0.60 0.18 240/0.12);color:var(--accent-blue)"><i class="fas fa-table"></i></div>
+            <div><div class="card-header-title">Tabla Consolidada de Cupos Miller-Orr</div></div>
+          </div>
+          <div style="overflow-x:auto">
+            <table class="hist-table">
+              <thead>
+                <tr>
+                  <th>Agencia</th>
+                  <th>Saldo Actual</th>
+                  <th>L — Mínimo</th>
+                  <th>Z — Óptimo</th>
+                  <th>H — Máximo</th>
+                  <th>σ (varianza diaria)</th>
+                  <th>Estado</th>
+                  <th>Acción</th>
+                </tr>
+              </thead>
+              <tbody id="full-table-body"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- Right: Calculator -->
+      <div style="position:sticky;top:16px">
+        <div class="calc-panel">
+          <div class="calc-title">
+            <i class="fas fa-calculator" style="color:var(--accent)"></i>
+            Calculadora Miller-Orr
+          </div>
+
+          <div class="calc-field">
+            <div class="calc-label">b — Costo fijo por transferencia ($)</div>
+            <input class="calc-input" type="number" id="param-b" value="25" step="1" min="0" oninput="calcMO()">
+          </div>
+          <div class="calc-field">
+            <div class="calc-label">σ² — Varianza diaria del flujo ($²)</div>
+            <input class="calc-input" type="number" id="param-s2" value="150000" step="1000" min="0" oninput="calcMO()">
+          </div>
+          <div class="calc-field">
+            <div class="calc-label">i — Tasa de interés diaria (%)</div>
+            <input class="calc-input" type="number" id="param-i" value="0.04" step="0.001" min="0.001" oninput="calcMO()">
+          </div>
+          <div class="calc-field">
+            <div class="calc-label">L — Saldo mínimo / crítico ($)</div>
+            <input class="calc-input" type="number" id="param-L" value="200000" step="10000" min="0" oninput="calcMO()">
+          </div>
+
+          <div class="calc-result" id="calc-result">
+            <div class="calc-res-row">
+              <div class="calc-res-label">L — Mínimo crítico</div>
+              <div class="calc-res-val val-min" id="res-L">—</div>
+            </div>
+            <div class="calc-res-row">
+              <div class="calc-res-label">Z — Punto de retorno (óptimo)</div>
+              <div class="calc-res-val val-opt" id="res-Z">—</div>
+            </div>
+            <div class="calc-res-row">
+              <div class="calc-res-label">H — Límite superior (máximo)</div>
+              <div class="calc-res-val val-max" id="res-H">—</div>
+            </div>
+            <div class="calc-res-row" style="padding-top:8px;border-top:1px solid rgba(255,255,255,0.07);margin-top:2px">
+              <div class="calc-res-label">Spread (H − L)</div>
+              <div class="calc-res-val" id="res-spread" style="color:#8fa8c4">—</div>
+            </div>
+          </div>
+
+          <div class="formula-box">
+            <strong style="color:#c8d4e3">Fórmulas Miller-Orr:</strong><br>
+            Spread = 3 × <span>(3bσ²/4i)^⅓</span><br>
+            <span>Z</span> = L + Spread / 3<br>
+            <span>H</span> = L + Spread<br><br>
+            <span>Si saldo ≥ H</span> → invertir (H−Z)<br>
+            <span>Si saldo ≤ L</span> → transferir (Z−L)
+          </div>
+
+          <button class="btn btn-primary" style="width:100%;margin-top:14px;justify-content:center" onclick="recalcAll()">
+            <i class="fas fa-sync-alt"></i> Aplicar a todas las agencias
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+const AGENCIAS = [
+  {n:'Cuenca Norte',  bal:820,  sig2:18000},
+  {n:'Cuenca Sur',    bal:290,  sig2:12000},
+  {n:'Azogues',       bal:540,  sig2:8000},
+  {n:'Gualaceo',      bal:180,  sig2:5000},
+  {n:'Loja',          bal:710,  sig2:14000},
+  {n:'Guayaquil',     bal:1240, sig2:35000},
+  {n:'Quito Centro',  bal:960,  sig2:28000},
+  {n:'Quito Norte',   bal:1350, sig2:32000},
+  {n:'Riobamba',      bal:310,  sig2:7000},
+  {n:'Ambato',        bal:420,  sig2:9000},
+  {n:'Manta',         bal:230,  sig2:11000},
+  {n:'Santo Domingo', bal:580,  sig2:13000},
+];
+
+let moParams = { b:25, s2:150000, i:0.04/100, L:200 }; // L in K
+let moResults = [];
+
+function millerOrr(b, s2, i, L) {
+  const spread = 3 * Math.cbrt((3 * b * s2) / (4 * i));
+  const Z = L + spread / 3;
+  const H = L + spread;
+  return { L, Z, H, spread };
+}
+
+const fmtK = v => '$' + Math.round(v).toLocaleString('es-EC') + 'K';
+const fmtFull = v => '$' + Math.round(v * 1000).toLocaleString('es-EC');
+
+function calcMO() {
+  const b = +document.getElementById('param-b').value || 25;
+  const s2 = +document.getElementById('param-s2').value || 150000;
+  const i = (+document.getElementById('param-i').value || 0.04) / 100;
+  const L = +document.getElementById('param-L').value / 1000 || 0.2;
+
+  const r = millerOrr(b, s2, i, L);
+  document.getElementById('res-L').textContent = fmtK(r.L);
+  document.getElementById('res-Z').textContent = fmtK(r.Z);
+  document.getElementById('res-H').textContent = fmtK(r.H);
+  document.getElementById('res-spread').textContent = fmtK(r.spread);
+
+  moParams = { b, s2, i, L };
+  document.getElementById('s-rate').textContent = (+document.getElementById('param-i').value).toFixed(3) + '%';
+}
+
+function getStatus(bal, mo) {
+  if(bal < mo.L) return 'under';
+  if(bal > mo.H) return 'over';
+  return 'ok';
+}
+function statusLabel(s) { return {ok:'En rango',over:'Sobre máximo',under:'Bajo mínimo'}[s]; }
+function statusChip(s) { return {ok:'chip-ok',over:'chip-warn',under:'chip-over'}[s]; }
+function actionLabel(s) { return {ok:'Sin acción',over:'Invertir excedente → Z',under:'Transferir fondos → Z'}[s]; }
+
+function recalcAll() {
+  const b = moParams.b, s2 = moParams.s2, i = moParams.i, Lglobal = moParams.L;
+  moResults = AGENCIAS.map(ag => {
+    // Scale parameters by agency volatility
+    const scale = ag.sig2 / 15000;
+    const agS2 = ag.sig2;
+    const mo = millerOrr(b, agS2, i, Lglobal * scale);
+    return { ...ag, mo, status: getStatus(ag.bal, mo) };
+  });
+  renderGrid();
+  renderFullTable();
+  updateSummaryKPIs();
+}
+
+function renderGrid() {
+  const grid = document.getElementById('mo-grid');
+  grid.innerHTML = '';
+  moResults.forEach((ag, idx) => {
+    const { mo, status } = ag;
+    const maxVal = mo.H * 1.1;
+    const balPct = Math.min((ag.bal / maxVal) * 100, 100);
+    const lPct = (mo.L / maxVal) * 100;
+    const zPct = (mo.Z / maxVal) * 100;
+    const hPct = (mo.H / maxVal) * 100;
+
+    // Sparkline-style SVG for hist
+    const pts = [ag.bal * 0.8, ag.bal * 0.9, ag.bal * 1.05, ag.bal * 0.95, ag.bal]
+      .map((v,i,a) => {
+        const x = (i / (a.length-1)) * 100;
+        const y = 100 - Math.min((v / maxVal) * 100, 95);
+        return `${x},${y}`;
+      }).join(' ');
+
+    const statusColor = status==='ok'?'var(--accent)':status==='over'?'var(--accent-amber)':'oklch(0.58 0.18 15)';
+
+    const div = document.createElement('div');
+    div.className = 'mo-card';
+    div.innerHTML = `
+      <div style="display:flex;justify-content:space-between;align-items:flex-start">
+        <div style="font-size:12px;font-weight:600;color:var(--text)">${ag.n}</div>
+        <span class="chip ${statusChip(status)}">${statusLabel(status)}</span>
+      </div>
+      <div style="font-family:var(--font-mono);font-size:18px;font-weight:500;color:var(--text);margin:8px 0 2px">${fmtK(ag.bal)}</div>
+      <div style="font-size:10px;color:var(--text-muted)">Saldo actual</div>
+      <div class="mo-chart">
+        <svg class="spark-svg" viewBox="0 0 100 100" preserveAspectRatio="none">
+          <defs>
+            <linearGradient id="sg${idx}" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="${statusColor}" stop-opacity="0.3"/>
+              <stop offset="100%" stop-color="${statusColor}" stop-opacity="0"/>
+            </linearGradient>
+          </defs>
+          <!-- Zones -->
+          <rect x="0" y="${100-lPct}" width="100" height="${lPct}" fill="oklch(0.72 0.15 75/0.12)"/>
+          <rect x="0" y="${100-hPct}" width="100" height="${hPct-lPct}" fill="oklch(0.62 0.17 162/0.08)"/>
+          <!-- Lines -->
+          <line x1="0" y1="${100-lPct}" x2="100" y2="${100-lPct}" stroke="oklch(0.72 0.15 75)" stroke-width="1.5" stroke-dasharray="3,2"/>
+          <line x1="0" y1="${100-zPct}" x2="100" y2="${100-zPct}" stroke="var(--accent)" stroke-width="1" stroke-dasharray="3,2"/>
+          <line x1="0" y1="${100-hPct}" x2="100" y2="${100-hPct}" stroke="oklch(0.58 0.18 15/0.6)" stroke-width="1.5"/>
+          <!-- Sparkline -->
+          <polyline points="${pts}" fill="none" stroke="${statusColor}" stroke-width="1.5" opacity="0.8"/>
+          <!-- Balance marker -->
+          <line x1="85" y1="${100-balPct}" x2="100" y2="${100-balPct}" stroke="#1a2535" stroke-width="1.5"/>
+          <circle cx="100" cy="${100-balPct}" r="3" fill="#1a2535"/>
+        </svg>
+      </div>
+      <div class="mo-labels">
+        <div class="mo-label-row">
+          <div class="mo-label-name"><div class="mo-label-dot" style="background:oklch(0.72 0.15 75)"></div>L Mínimo</div>
+          <div class="mo-label-val">${fmtK(mo.L)}</div>
+        </div>
+        <div class="mo-label-row">
+          <div class="mo-label-name"><div class="mo-label-dot" style="background:var(--accent)"></div>Z Óptimo</div>
+          <div class="mo-label-val" style="color:var(--accent)">${fmtK(mo.Z)}</div>
+        </div>
+        <div class="mo-label-row">
+          <div class="mo-label-name"><div class="mo-label-dot" style="background:oklch(0.58 0.18 15)"></div>H Máximo</div>
+          <div class="mo-label-val">${fmtK(mo.H)}</div>
+        </div>
+      </div>
+    `;
+    div.onclick = () => showDetail(idx);
+    grid.appendChild(div);
+  });
+}
+
+function showDetail(idx) {
+  const ag = moResults[idx];
+  const { mo, status } = ag;
+  document.querySelectorAll('.mo-card').forEach((c,i) => c.classList.toggle('selected', i===idx));
+
+  document.getElementById('mo-detail-name').textContent = ag.n;
+  document.getElementById('mo-detail-sub').textContent =
+    `L=${fmtK(mo.L)} · Z=${fmtK(mo.Z)} · H=${fmtK(mo.H)} · σ²=${ag.sig2.toLocaleString('es-EC')}`;
+
+  // Zone bar
+  const maxVal = mo.H * 1.15;
+  const lPct = (mo.L / maxVal * 100).toFixed(1);
+  const zPct = (mo.Z / maxVal * 100).toFixed(1);
+  const hPct = (mo.H / maxVal * 100).toFixed(1);
+  const balPct = Math.min((ag.bal / maxVal * 100), 98).toFixed(1);
+
+  document.getElementById('zone-low').style.cssText = `left:0;width:${lPct}%`;
+  document.getElementById('zone-ok').style.cssText = `left:${lPct}%;width:${hPct-lPct}%`;
+  document.getElementById('zone-high').style.cssText = `left:${hPct}%;right:0`;
+  document.getElementById('line-min').style.left = lPct + '%';
+  document.getElementById('lbl-min').style.left = lPct + '%';
+  document.getElementById('lbl-min').textContent = 'L='+fmtK(mo.L);
+  document.getElementById('line-opt').style.left = zPct + '%';
+  document.getElementById('lbl-opt').style.left = zPct + '%';
+  document.getElementById('lbl-opt').textContent = 'Z='+fmtK(mo.Z);
+  document.getElementById('line-max').style.left = hPct + '%';
+  document.getElementById('lbl-max').style.left = hPct + '%';
+  document.getElementById('lbl-max').textContent = 'H='+fmtK(mo.H);
+  document.getElementById('bal-marker').style.left = balPct + '%';
+  document.getElementById('lbl-bal').style.left = balPct + '%';
+  document.getElementById('lbl-bal').textContent = fmtK(ag.bal);
+
+  // Historical
+  const body = document.getElementById('mo-hist-body');
+  body.innerHTML = '';
+  const today = new Date();
+  [ag.bal*0.88, ag.bal*0.94, ag.bal*1.02, ag.bal*0.97, ag.bal].forEach((b,i) => {
+    const d = new Date(today); d.setDate(d.getDate()-(4-i));
+    const dd = `${String(d.getDate()).padStart(2,'0')}/${String(d.getMonth()+1).padStart(2,'0')}/${d.getFullYear()}`;
+    const s = getStatus(b, mo);
+    const action = actionLabel(s);
+    const tr = document.createElement('tr');
+    tr.innerHTML = `
+      <td>${dd}</td>
+      <td style="font-weight:500">${fmtK(b)}</td>
+      <td style="color:oklch(0.48 0.13 75)">${fmtK(mo.L)}</td>
+      <td style="color:var(--accent)">${fmtK(mo.Z)}</td>
+      <td style="color:oklch(0.45 0.15 15)">${fmtK(mo.H)}</td>
+      <td><span class="chip ${statusChip(s)}" style="font-size:10.5px">${action}</span></td>
+    `;
+    body.appendChild(tr);
+  });
+
+  document.getElementById('ag-detail-mo').classList.add('open');
+}
+
+function renderFullTable() {
+  const body = document.getElementById('full-table-body');
+  body.innerHTML = '';
+  moResults.forEach((ag,i) => {
+    const { mo, status } = ag;
+    const tr = document.createElement('tr');
+    tr.style.cursor = 'pointer';
+    tr.onclick = () => showDetail(i);
+    tr.innerHTML = `
+      <td style="font-weight:500">${ag.n}</td>
+      <td style="font-family:var(--font-mono)">${fmtK(ag.bal)}</td>
+      <td style="font-family:var(--font-mono);color:oklch(0.48 0.13 75)">${fmtK(mo.L)}</td>
+      <td style="font-family:var(--font-mono);color:var(--accent);font-weight:600">${fmtK(mo.Z)}</td>
+      <td style="font-family:var(--font-mono);color:oklch(0.45 0.15 15)">${fmtK(mo.H)}</td>
+      <td style="font-family:var(--font-mono)">${ag.sig2.toLocaleString('es-EC')}</td>
+      <td><span class="chip ${statusChip(status)}">${statusLabel(status)}</span></td>
+      <td style="font-size:11px;color:var(--text-muted)">${actionLabel(status)}</td>
+    `;
+    body.appendChild(tr);
+  });
+}
+
+function updateSummaryKPIs() {
+  const ok = moResults.filter(a=>a.status==='ok').length;
+  const over = moResults.filter(a=>a.status==='over').length;
+  const under = moResults.filter(a=>a.status==='under').length;
+  document.getElementById('s-ok').textContent = ok + '/' + moResults.length;
+  document.getElementById('s-over').textContent = over;
+  document.getElementById('s-under').textContent = under;
+}
+
+// Init
+calcMO();
+recalcAll();
+</script>
+</body>
+</html>

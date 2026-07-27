@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <title>Mantenimiento de Tripulantes</title>
+  <link rel="stylesheet" href="shared.css">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+</head>
+<body>
+<div class="page">
+  <div class="page-bar">
+    <div>
+      <div class="page-bar-title">Mantenimiento de Tripulantes</div>
+      <div class="page-bar-path"><span>Gestión del Backoffice</span><span>›</span><span>Mantenimiento de Tripulantes</span></div>
+    </div>
+  </div>
+  <div class="page-content">
+    <div class="toolbar">
+      <button class="btn btn-secondary" onclick="limpiar()"><i class="fas fa-plus"></i> Nuevo</button>
+      <button class="btn btn-primary" onclick="guardar()"><i class="fas fa-save"></i> Guardar</button>
+      <button class="btn btn-secondary"><i class="fas fa-edit"></i> Modificar</button>
+      <div class="toolbar-sep"></div>
+      <button class="btn btn-danger"><i class="fas fa-trash"></i> Eliminar</button>
+      <div id="toast" class="toast" style="margin-left:auto"></div>
+    </div>
+
+    <div class="card">
+      <div class="card-header">
+        <div class="card-header-icon"><i class="fas fa-id-badge"></i></div>
+        <div>
+          <div class="card-header-title">Datos del Tripulante</div>
+          <div class="card-header-sub">Personal de empresa de transporte de valores</div>
+        </div>
+      </div>
+      <div class="card-body">
+        <form id="form" onsubmit="return false">
+
+          <div style="display:flex;gap:20px;align-items:flex-start;margin-bottom:20px">
+            <div>
+              <div style="font-size:11px;font-weight:500;color:var(--text-label);margin-bottom:6px">Fotografía</div>
+              <div class="photo-box" id="photo-box" title="Clic para cargar fotografía">
+                <i class="fas fa-camera"></i>
+                <span>CARGAR</span>
+                <input type="file" id="foto" accept="image/*">
+              </div>
+            </div>
+            <div style="flex:1">
+              <div class="form-section" style="margin-top:0">Información Personal</div>
+              <div class="form-grid">
+                <div class="col-6 field">
+                  <label>Nombres <span class="req">*</span></label>
+                  <input type="text" id="nombres" placeholder="Nombres completos">
+                </div>
+                <div class="col-6 field">
+                  <label>Apellidos <span class="req">*</span></label>
+                  <input type="text" id="apellidos" placeholder="Apellidos completos">
+                </div>
+                <div class="col-6 field">
+                  <label>Empresa <span class="req">*</span></label>
+                  <input type="text" id="empresa" placeholder="Nombre de la empresa ETV">
+                </div>
+                <div class="col-6 field">
+                  <label>No. blindado <span class="req">*</span></label>
+                  <input type="text" id="blindado" placeholder="N° vehículo blindado">
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="form-section">Fechas y Vigencia</div>
+          <div class="form-grid">
+            <div class="col-4 field">
+              <label>Fecha <span class="req">*</span></label>
+              <input type="date" id="fecha">
+            </div>
+            <div class="col-4 field">
+              <label>Fecha de registro en el sistema</label>
+              <input type="datetime-local" id="fecha_registro" readonly>
+            </div>
+            <div class="col-4 field">
+              <label>Fecha de caducidad <span class="req">*</span></label>
+              <input type="date" id="fecha_caducidad">
+            </div>
+          </div>
+
+          <div class="form-section">Remisión</div>
+          <div class="form-grid">
+            <div class="col-6 field">
+              <label>Código de remisión / envío <span class="req">*</span></label>
+              <input type="text" id="codigo_remision" placeholder="Ej. REM-2026-001" style="font-family:var(--font-mono)">
+            </div>
+            <div class="col-6 field">
+              <label>Agencia destinataria <span class="req">*</span></label>
+              <select id="agencia">
+                <option value="">Seleccione una agencia</option>
+                <option>Cuenca Norte</option><option>Cuenca Sur</option><option>Azogues</option>
+                <option>Gualaceo</option><option>Paute</option><option>Loja</option>
+                <option>Guayaquil</option><option>Quito Centro</option><option>Quito Norte</option>
+                <option>Riobamba</option>
+              </select>
+            </div>
+          </div>
+
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+<script>
+// Set datetime
+window.onload = function() {
+  const now = new Date();
+  const pad = n => String(n).padStart(2,'0');
+  document.getElementById('fecha_registro').value =
+    `${now.getFullYear()}-${pad(now.getMonth()+1)}-${pad(now.getDate())}T${pad(now.getHours())}:${pad(now.getMinutes())}`;
+};
+
+// Photo
+const photoInput = document.getElementById('foto');
+const photoBox = document.getElementById('photo-box');
+photoInput.addEventListener('change', function(e) {
+  if(e.target.files && e.target.files[0]) {
+    const reader = new FileReader();
+    reader.onload = function(ev) {
+      let img = photoBox.querySelector('img');
+      if(!img) { img = document.createElement('img'); photoBox.appendChild(img); }
+      img.src = ev.target.result;
+      photoBox.querySelector('i').style.display='none';
+      photoBox.querySelector('span').style.display='none';
+    };
+    reader.readAsDataURL(e.target.files[0]);
+  }
+});
+
+function limpiar() {
+  document.getElementById('form').reset();
+  const img = photoBox.querySelector('img');
+  if(img) img.remove();
+  photoBox.querySelector('i').style.display='';
+  photoBox.querySelector('span').style.display='';
+}
+
+function guardar() {
+  const t = document.getElementById('toast');
+  if(!document.getElementById('nombres').value) {
+    t.className='toast toast-err show'; t.innerHTML='<i class="fas fa-exclamation-circle"></i> Complete los campos obligatorios.';
+    setTimeout(()=>t.className='toast',3000); return;
+  }
+  t.className='toast toast-ok show'; t.innerHTML='<i class="fas fa-check-circle"></i> Tripulante guardado correctamente.';
+  setTimeout(()=>t.className='toast',3000);
+}
+</script>
+</body>
+</html>

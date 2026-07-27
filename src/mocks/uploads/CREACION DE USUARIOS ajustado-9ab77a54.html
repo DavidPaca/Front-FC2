@@ -1,0 +1,391 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <title>Creación de Usuarios - Sistema de Tesorería</title>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+  <style>
+    /* Colores base tomados de MENU example E4 maqueta global.html */
+    :root {
+      --primary-dark-blue: #2c3e50;
+      --secondary-dark-blue: #34495e;
+      --light-grey-bg: #ecf0f1;
+      --white: #fff;
+      --border-color: #bdc3c7;
+      --text-color-dark: #333;
+      --text-color-light: #7f8c8d;
+      --button-hover: #34495e; /* Similar al color del main-title del menú */
+    }
+
+    body {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      height: 100vh;
+      margin: 0;
+      font-family: Arial, sans-serif; /* Consistente con el menú */
+      background-color: var(--light-grey-bg);
+      color: var(--text-color-dark);
+    }
+    .form-container {
+      background-color: var(--white);
+      padding: 30px 40px; /* Ajustar padding para más sobriedad */
+      border-radius: 8px;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.15); /* Sombra ligeramente más pronunciada */
+      /* --- CAMBIO AQUÍ: Aumentar el ancho en un 20% --- */
+      width: 600px; /* Original era 500px, 500 * 1.20 = 600px */
+      max-width: 90%; /* Asegurar que sea responsive */
+      box-sizing: border-box; /* Incluir padding en el ancho */
+      position: relative; /* Importante para posicionar la foto */
+    }
+    .form-container h2 {
+      /* Mantener el margen inferior que ya se ajustó para la separación */
+      margin-bottom: 70px;
+      color: var(--primary-dark-blue);
+      text-align: center;
+      font-size: 1.8em; /* Tamaño de fuente ligeramente más grande */
+      border-bottom: 2px solid var(--light-grey-bg); /* Línea divisoria sobria */
+      padding-bottom: 15px;
+    }
+
+    /* Agrupamiento de campos con flexbox */
+    .form-group {
+      display: flex;
+      flex-wrap: wrap; /* Permite que los elementos pasen a la siguiente línea */
+      gap: 20px; /* Espacio entre grupos de input */
+      margin-bottom: 15px; /* Espacio entre grupos de campos */
+    }
+    .form-field {
+      flex: 1; /* Permite que los campos crezcan y se dividan el espacio */
+      min-width: 200px; /* Ancho mínimo para que no se aprieten demasiado */
+      margin-bottom: 0; /* Remover margen inferior de input para controlar con form-group gap */
+    }
+    .form-field.full-width {
+      flex: 0 0 100%; /* Para campos que deben ocupar todo el ancho */
+    }
+
+
+    .form-container label {
+      display: block;
+      margin-bottom: 8px; /* Más espacio entre label y input */
+      font-weight: bold;
+      color: var(--secondary-dark-blue); /* Color de label más oscuro */
+      font-size: 0.95em;
+    }
+    .form-container input[type="text"],
+    .form-container input[type="email"],
+    .form-container input[type="password"],
+    .form-container input[type="date"],
+    .form-container input[type="tel"] {
+      width: calc(100% - 20px); /* Ajustar para padding */
+      padding: 10px;
+      border: 1px solid var(--border-color);
+      border-radius: 4px;
+      font-size: 1em;
+      box-sizing: border-box; /* Asegurar que padding no aumente el ancho */
+      transition: border-color 0.2s ease, box-shadow 0.2s ease;
+    }
+    .form-container input[type="text"]:focus,
+    .form-container input[type="email"]:focus,
+    .form-container input[type="password"]:focus,
+    .form-container input[type="date"]:focus,
+    .form-container input[type="tel"]:focus {
+      border-color: var(--primary-dark-blue); /* Resaltar al enfocar */
+      box-shadow: 0 0 0 2px rgba(44, 62, 80, 0.2); /* Sombra suave al enfocar */
+      outline: none;
+    }
+
+    /* --- Estilos para el campo de fotografía --- */
+    .photo-upload-container {
+      position: absolute; /* Posicionamiento absoluto dentro del form-container */
+      top: 30px; /* Distancia desde arriba */
+      right: 40px; /* Distancia desde la derecha (igual que el padding) */
+      width: 100px; /* Ancho de foto pasaporte aprox (5cm) */
+      height: 120px; /* Altura de foto pasaporte aprox */
+      border: 2px dashed var(--border-color); /* Borde punteado */
+      border-radius: 4px;
+      display: flex;
+      flex-direction: column; /* Para centrar texto y la cruz */
+      justify-content: center;
+      align-items: center;
+      cursor: pointer;
+      overflow: hidden; /* Oculta cualquier cosa que se salga del contenedor (como la imagen si se carga) */
+      background-color: #fcfcfc; /* Fondo ligero */
+      color: var(--text-color-light);
+      font-size: 0.9em;
+      text-align: center;
+      transition: border-color 0.2s ease, background-color 0.2s ease;
+    }
+
+    .photo-upload-container:hover {
+      border-color: var(--primary-dark-blue);
+      background-color: #f0f0f0;
+    }
+
+    .photo-upload-container input[type="file"] {
+      position: absolute; /* Oculta el input de archivo real */
+      width: 1px;
+      height: 1px;
+      padding: 0;
+      margin: -1px;
+      overflow: hidden;
+      clip: rect(0, 0, 0, 0);
+      border: 0;
+    }
+
+    .photo-upload-container .upload-icon {
+      font-size: 2.5em; /* Tamaño del icono de carga */
+      color: var(--border-color);
+      margin-bottom: 5px;
+    }
+    .photo-upload-container .upload-text {
+      font-weight: bold;
+    }
+
+    /* Para mostrar la imagen cargada */
+    .photo-upload-container img.preview-image {
+        position: absolute;
+        width: 100%;
+        height: 100%;
+        object-fit: cover; /* Asegura que la imagen cubra el contenedor */
+        z-index: 1; /* Para que la imagen esté sobre el texto "CARGAR" */
+    }
+    .photo-upload-container .initial-content {
+        position: relative;
+        z-index: 2; /* Para que el texto "CARGAR" esté sobre la imagen si aún no se ha cargado */
+    }
+
+
+    .button-group {
+      display: flex;
+      justify-content: flex-end; /* Alinear botones a la derecha */
+      gap: 15px; /* Espacio entre botones */
+      margin-top: 30px; /* Más margen superior */
+    }
+    .form-container button {
+      width: auto; /* Ancho automático basado en contenido */
+      padding: 12px 25px; /* Más padding para botones */
+      background-color: var(--primary-dark-blue);
+      color: var(--white);
+      border: none;
+      border-radius: 4px;
+      cursor: pointer;
+      font-size: 1em;
+      font-weight: bold;
+      transition: background-color 0.2s ease;
+    }
+    .form-container button:hover {
+      background-color: var(--button-hover);
+    }
+    /* Botón "Cancelar" o "Regresar" si se añade */
+    .form-container button.cancel-btn {
+        background-color: #7f8c8d; /* Color gris para cancelar */
+    }
+    .form-container button.cancel-btn:hover {
+        background-color: #95a5a6;
+    }
+
+    /* Estilos para el contenedor de nombramiento */
+    .nombramiento-container {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+    }
+
+    .nombramiento-container input[type="file"] {
+        /* Estilos similares a la foto para ocultar el input nativo */
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        padding: 0;
+        margin: -1px;
+        overflow: hidden;
+        clip: rect(0, 0, 0, 0);
+        border: 0;
+    }
+
+    .nombramiento-container .upload-btn {
+        width: auto;
+        padding: 8px 15px;
+        background-color: #2980b9;
+        color: white;
+        border: none;
+        border-radius: 4px;
+        cursor: pointer;
+        font-size: 0.9em;
+        transition: background-color 0.2s ease;
+    }
+
+    .nombramiento-container .upload-btn:hover {
+        background-color: #3498db;
+    }
+
+    .file-name-display {
+        font-size: 0.9em;
+        color: var(--text-color-light);
+        flex: 1;
+        overflow: hidden;
+        white-space: nowrap;
+        text-overflow: ellipsis;
+    }
+
+  </style>
+  <script>
+    window.onload = function() {
+      // Establecer fecha de creación
+      const fechaInput = document.getElementById("fecha_creacion");
+      const hoy = new Date().toISOString().split('T')[0];
+      fechaInput.value = hoy;
+      fechaInput.readOnly = true;
+
+      // Lógica para previsualizar la imagen y mostrar "CARGAR"
+      const photoInput = document.getElementById('foto');
+      const photoPreviewContainer = document.getElementById('photo-preview-container');
+
+      photoPreviewContainer.addEventListener('click', () => {
+        photoInput.click(); // Simula el click en el input de tipo file
+      });
+
+      photoInput.addEventListener('change', function(event) {
+        if (event.target.files && event.target.files[0]) {
+          const reader = new FileReader();
+          reader.onload = function(e) {
+            // Eliminar contenido inicial (texto y ícono)
+            const initialContent = photoPreviewContainer.querySelector('.initial-content');
+            if (initialContent) {
+                initialContent.style.display = 'none'; // Ocultar el contenido inicial
+            }
+
+            // Crear o actualizar la imagen de previsualización
+            let previewImage = photoPreviewContainer.querySelector('.preview-image');
+            if (!previewImage) {
+                previewImage = document.createElement('img');
+                previewImage.classList.add('preview-image');
+                photoPreviewContainer.appendChild(previewImage);
+            }
+            previewImage.src = e.target.result;
+          };
+          reader.readAsDataURL(event.target.files[0]);
+        } else {
+            // Si no se selecciona archivo, restaurar el texto "CARGAR"
+            const initialContent = photoPreviewContainer.querySelector('.initial-content');
+            if (initialContent) {
+                initialContent.style.display = 'flex'; // Mostrar el contenido inicial
+            }
+            const previewImage = photoPreviewContainer.querySelector('.preview-image');
+            if (previewImage) {
+                photoPreviewContainer.removeChild(previewImage); // Eliminar la imagen
+            }
+        }
+      });
+
+      // Lógica para el botón "Cargar nombramiento"
+      const nombramientoInput = document.getElementById('nombramiento');
+      const nombramientoBtn = document.getElementById('nombramiento-btn');
+      const nombramientoDisplay = document.getElementById('nombramiento-display');
+
+      nombramientoBtn.addEventListener('click', () => {
+          nombramientoInput.click();
+      });
+
+      nombramientoInput.addEventListener('change', function(event) {
+          if (event.target.files && event.target.files[0]) {
+              nombramientoDisplay.textContent = event.target.files[0].name;
+          } else {
+              nombramientoDisplay.textContent = 'Ningún archivo seleccionado';
+          }
+      });
+    };
+  </script>
+</head>
+<body>
+  <div class="form-container">
+    <h2>Creación de Usuarios</h2>
+    <form>
+      <label for="foto" class="sr-only">Fotografía del Usuario</label>
+      <div class="photo-upload-container" id="photo-preview-container">
+        <input type="file" id="foto" name="foto" accept="image/*">
+        <div class="initial-content">
+            <i class="fas fa-camera upload-icon"></i> <span class="upload-text">CARGAR</span>
+        </div>
+      </div>
+
+      <div class="form-group">
+        <div class="form-field">
+          <label for="nombres">Nombres:</label>
+          <input type="text" id="nombres" name="nombres" required>
+        </div>
+        <div class="form-field">
+          <label for="apellidos">Apellidos:</label>
+          <input type="text" id="apellidos" name="apellidos" required>
+        </div>
+      </div>
+
+      <div class="form-group">
+        <div class="form-field">
+          <label for="cargo">Cargo:</label>
+          <input type="text" id="cargo" name="cargo" required>
+        </div>
+        <div class="form-field">
+          <label for="funcion">Función:</label>
+          <input type="text" id="funcion" name="funcion" required>
+        </div>
+      </div>
+
+      <div class="form-group">
+        <div class="form-field">
+          <label for="agencia">Agencia:</label>
+          <input type="text" id="agencia" name="agencia" required>
+        </div>
+        <div class="form-field">
+          <label for="email">Correo electrónico:</label>
+          <input type="email" id="email" name="email" required>
+        </div>
+      </div>
+      
+      <div class="form-group">
+        <div class="form-field">
+          <label for="ip">IP:</label>
+          <input type="text" id="ip" name="ip" required>
+        </div>
+        <div class="form-field">
+          <label for="celular">Número de celular:</label>
+          <input type="tel" id="celular" name="celular" required>
+        </div>
+      </div>
+      
+      <div class="form-group">
+        <div class="form-field">
+          <label for="username">User name:</label>
+          <input type="text" id="username" name="username" required>
+        </div>
+        <div class="form-field">
+          <label for="password">Password:</label>
+          <input type="password" id="password" name="password" required>
+        </div>
+      </div>
+
+      <div class="form-group">
+        <div class="form-field full-width">
+          <label for="fecha_creacion">Fecha creación:</label>
+          <input type="date" id="fecha_creacion" name="fecha_creacion">
+        </div>
+      </div>
+
+      <div class="form-group">
+        <div class="form-field full-width nombramiento-container">
+            <label for="nombramiento-file">Nombramiento:</label>
+            <input type="file" id="nombramiento" name="nombramiento" accept=".pdf">
+            <button type="button" class="upload-btn" id="nombramiento-btn">Cargar nombramiento</button>
+            <span class="file-name-display" id="nombramiento-display">Ningún archivo seleccionado</span>
+        </div>
+      </div>
+
+      <div class="button-group">
+        <button type="button" class="cancel-btn" onclick="window.history.back()">Cancelar</button>
+        <button type="submit">Guardar</button>
+      </div>
+    </form>
+  </div>
+</body>
+</html>
