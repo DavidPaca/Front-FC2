@@ -16,6 +16,7 @@ import Boveda from "../modulos/mantenimiento/boveda";
 import BovedaTransportadora from "../modulos/mantenimiento/bovedaTransportadora";
 import Feriado from "../modulos/mantenimiento/feriado";
 import FlujoCajaOperativo from "../modulos/reportes/FlujoCajaOperativo";
+import FlujoCajaOperativoEstadistico from "../modulos/reportes/FlujoCajaOperativoEstadistico";
 import Escenario from "../modulos/parametrizacion/escenario/escenario";
 import EntidadFinanciera from "../modulos/backoffice/entidadFinanciera";
 import GestionRiesgo from "../modulos/gestionRiesgo/gestionRiesgo";
@@ -94,6 +95,7 @@ const AppRoutes = () => {
         <Route path="Mantenimiento/BovedaTransportadora" element={<BovedaTransportadora/>}/>
         <Route path="Mantenimiento/Feriado" element={<Feriado/>}/>
         <Route path="Reportes/FlujoCajaOperativo" element={<FlujoCajaOperativo />}/>
+        <Route path="Reportes/FlujoCajaOperativoEstadistico" element={<FlujoCajaOperativoEstadistico />}/>
         <Route path="Parametrizacion/Escenario" element={<Escenario/>}/>
         <Route path="Backoffice/EntidadFinanciera" element={<EntidadFinanciera/>}/>
         <Route path="GestionRiesgo/MantenimientoCuposOficina" element={<GestionRiesgo/>}/>

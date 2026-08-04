@@ -45,11 +45,18 @@ axiosInstance.interceptors.response.use(
     }
     
     if (!error.response && error.code === 'ERR_NETWORK') {
+      // Las pantallas que saben manejar la caída por su cuenta (por ejemplo
+      // mostrando datos de respaldo) marcan la petición con
+      // `omitirRedireccion500` para que el error les llegue en vez de salir a /500.
+      if (error.config?.omitirRedireccion500) {
+        return Promise.reject(error);
+      }
+
       console.error('Error de red detectado. Redirigiendo a /500.');
-      
+
       // Evita que el error se propague a React y fuerza la redirección
       window.location.href = '/500';
-      
+
       return new Promise(() => {}); // Retorna una promesa vacía para evitar que se propague
     }
 

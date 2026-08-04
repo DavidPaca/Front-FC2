@@ -23,3 +23,6 @@ yarn-debug.log*
 yarn-error.log*
 
 /public/config/routes.json
+
+# mockups locales (no se versionan)
+/MOCKUP
