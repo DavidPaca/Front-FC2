@@ -13,6 +13,7 @@ import { AgenciaDTO, insertAgenciaDTO } from "../../types/agencia";
 import { getAllAgencias, createAgencia, updateAgencia, deleteAgencia } from "../../services/agenciaService";
 
 import FormAgencia from "./components/agencia/formAgencia";
+import { exportToExcel } from "../../utils/exportExcel";
 
 const Agencia = () => {
     // Estados temporales para control de búsquedas (conecta con tu lógica real)
@@ -271,6 +272,35 @@ const Agencia = () => {
         item.cantonNombre.toLowerCase().includes(searchText.toLowerCase())
     );
 
+    ///////////  EXPORTAR A EXCEL  /////////////
+    const handleExportExcel = async () => {
+        if (!dataFiltrada.length) {
+            toast.info("No hay registros para exportar.");
+            return;
+        }
+        setIsExporting(true);
+        try {
+            await exportToExcel({
+                fileName: "Agencias",
+                title: "Listado de Agencias",
+                data: dataFiltrada,
+                columns: [
+                    { header: "Nombre", key: "nombre" },
+                    { header: "Dirección", key: "direccion" },
+                    { header: "Atención", key: "horarioNombre" },
+                    { header: "Provincia", key: "provinciaNombre" },
+                    { header: "Cantón", key: "cantonNombre" },
+                    { header: "Parroquia", key: "parroquiaNombre" },
+                ],
+            });
+        } catch (error) {
+            console.error("Error al exportar agencias:", error);
+            toast.error("Ocurrió un error al generar el Excel.");
+        } finally {
+            setIsExporting(false);
+        }
+    };
+
     return (
         <div className="space-y-2 p-1">
             {/* BLOQUE 1: Encabezado de Página */}
@@ -302,7 +332,7 @@ const Agencia = () => {
                         onChange={(e) => setSearchText(e.target.value)}
                         className="w-full sm:w-64 rounded-lg"
                         allowClear
-                        size="small"
+                        size="middle"
                     />
 
                     <div className="flex items-center gap-1.5 w-full sm:w-auto justify-end">
@@ -310,9 +340,8 @@ const Agencia = () => {
                             icon={<DownloadOutlined />}
                             loading={isExporting}
                             className="border-slate-300 rounded-lg text-slate-600 font-medium hover:text-blue-600"
-                            size="small"
-                            onClick={() =>
-                                console.log("Exportando...")}
+                            size="middle"
+                            onClick={handleExportExcel}
                         >
                             Exportar
                         </Button>
@@ -320,7 +349,7 @@ const Agencia = () => {
                             type="primary"
                             icon={<PlusOutlined />}
                             className="bg-blue-600 hover:bg-blue-700 border-none rounded-lg font-medium shadow-sm"
-                            size="small"
+                            size="middle"
                             onClick={createModal}
                         >
                             Nueva Agencia

@@ -66,12 +66,12 @@ const FormEntidadFinanciera: React.FC<FormEntidadFinancieraProps> = ({ data, onC
                 className="space-y-3"
                 size="small"
             >
-                <div className="max-h-[55vh] md:max-h-[60vh] overflow-y-auto p-3 space-y-3 pr-4">
+                <div className="max-h-[75vh] md:max-h-[80vh] overflow-y-auto p-5 space-y-4 pr-4">
 
                     {/* SECCIÓN 1 — IDENTIFICACIÓN */}
-                    <div className="space-y-2">
+                    <div className="space-y-3">
                         <p className="text-[11px] font-semibold text-slate-500">Identificación</p>
-                        <Row gutter={[8, 0]}>
+                        <Row gutter={[8, 16]}>
 
                             {/* Nombre de la entidad */}
                             <Col xs={24} md={16}>
@@ -79,7 +79,7 @@ const FormEntidadFinanciera: React.FC<FormEntidadFinancieraProps> = ({ data, onC
                                     label={<span className="text-slate-600 font-medium text-[11px]">Nombre de la entidad</span>}
                                     name="nombre"
                                     rules={[{ required: true, message: "Por favor ingresa el nombre de la entidad" }]}
-                                    className="mb-2"
+                                    className="mb-4"
                                 >
                                     <Input placeholder="Ej. Banco del Pacífico" className="rounded-lg h-10 text-xs" size="small" />
                                 </Form.Item>
@@ -89,7 +89,7 @@ const FormEntidadFinanciera: React.FC<FormEntidadFinancieraProps> = ({ data, onC
                                 <Form.Item
                                     label={<span className="text-slate-600 font-medium text-[11px]">RUC</span>}
                                     name="ruc"
-                                    className="mb-2"
+                                    className="mb-4"
                                 >
                                     <Input placeholder="1790000000001" maxLength={13} className="rounded-lg h-10 text-xs font-mono" size="small" />
                                 </Form.Item>
@@ -99,7 +99,7 @@ const FormEntidadFinanciera: React.FC<FormEntidadFinancieraProps> = ({ data, onC
                                 <Form.Item
                                     label={<span className="text-slate-600 font-medium text-[11px]">Dirección</span>}
                                     name="direccion"
-                                    className="mb-2"
+                                    className="mb-4"
                                 >
                                     <Input placeholder="Dirección de la entidad" className="rounded-lg h-10 text-xs" size="small" />
                                 </Form.Item>
@@ -109,7 +109,7 @@ const FormEntidadFinanciera: React.FC<FormEntidadFinancieraProps> = ({ data, onC
                                 <Form.Item
                                     label={<span className="text-slate-600 font-medium text-[11px]">Persona de contacto</span>}
                                     name="contacto"
-                                    className="mb-2"
+                                    className="mb-4"
                                 >
                                     <Input placeholder="Nombres y apellidos" className="rounded-lg h-10 text-xs" size="small" />
                                 </Form.Item>
@@ -118,16 +118,16 @@ const FormEntidadFinanciera: React.FC<FormEntidadFinancieraProps> = ({ data, onC
                     </div>
 
                     {/* SECCIÓN 2 — CUENTAS ASOCIADAS */}
-                    <div className="space-y-2">
+                    <div className="space-y-3">
                         <p className="text-[11px] font-semibold text-slate-500">Cuentas Asociadas</p>
-                        <Row gutter={[8, 0]}>
+                        <Row gutter={[8, 16]}>
 
                             {/* Cuenta corriente */}
                             <Col xs={24} md={12}>
                                 <Form.Item
                                     label={<span className="text-slate-600 font-medium text-[11px]">Cuenta corriente N°</span>}
                                     name="cuentaCorriente"
-                                    className="mb-2"
+                                    className="mb-4"
                                 >
                                     <Input placeholder="N° de cuenta corriente" className="rounded-lg h-10 text-xs font-mono" size="small" />
                                 </Form.Item>
@@ -137,7 +137,7 @@ const FormEntidadFinanciera: React.FC<FormEntidadFinancieraProps> = ({ data, onC
                                 <Form.Item
                                     label={<span className="text-slate-600 font-medium text-[11px]">Cuenta de ahorros N°</span>}
                                     name="cuentaAhorros"
-                                    className="mb-2"
+                                    className="mb-4"
                                 >
                                     <Input placeholder="N° de cuenta de ahorros" className="rounded-lg h-10 text-xs font-mono" size="small" />
                                 </Form.Item>

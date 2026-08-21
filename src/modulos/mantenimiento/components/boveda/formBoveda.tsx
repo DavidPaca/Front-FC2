@@ -74,16 +74,26 @@ const FormBoveda: React.FC<FormBovedaProps> = ({ data, onClose, onSave }) => {
     /////////// VERIFICAR SI TODOS LOS CAMPOS ESTÁN VACIOS O EN CERO PARA NO PINTAR NADA ////////////
     const tieneValores = limiteSuperior > 0 || saldoOptimo > 0 || limiteInferior > 0;
 
-    /////////// EL LÍMITE SUPERIOR DEFINIR EL ANCHO TOTAL (100%) DE LA BARRA DE RANGO ////////////
-    const maxBarra = limiteSuperior > 0 ? limiteSuperior : 1;
+    /////////// LA BARRA COMPLETA (100%) VA DESDE EL CUPO INFERIOR HASTA EL CUPO SUPERIOR ////////////
+    const rangoValido = limiteSuperior > limiteInferior;
+    const rangoTotal = rangoValido ? limiteSuperior - limiteInferior : 0;
 
-    /////////// PROPORCIONES INDIVIDUALES RESPECTO AL CUPO SUPERIOR ////////////
-    const porcOptimo = tieneValores ? Math.min((saldoOptimo / maxBarra) * 100, 100) : 0;
-    const porcInferior = tieneValores ? Math.min((limiteInferior / maxBarra) * 100, 100) : 0;
+    /////////// POSICIÓN DEL SALDO ÓPTIMO DENTRO DEL RANGO (0% = CUPO INFERIOR | 100% = CUPO SUPERIOR) ////////////
+    const porcOptimo = rangoValido
+        ? Math.min(Math.max(((saldoOptimo - limiteInferior) / rangoTotal) * 100, 0), 100)
+        : 0;
 
-    /////////// EL TRAMO ROSADO EMPIEZA DONDE TERMINA EL ÓPTIMO (VERDE) Y SE EXTIENE HASTA EL VALOR DEL CUPO INFERIOR ////////////
-    // Si el cupo inferior es menor o igual al óptimo, el ancho del rosado será 0%
-    const anchoRosado = porcInferior > porcOptimo ? (porcInferior - porcOptimo) : 0;
+    /////////// QUÉ TANTO SE ALEJA DEL CENTRO: 0 = CENTRADO (ÓPTIMO) | 1 = PEGADO A UN LÍMITE ////////////
+    const desviacion = rangoValido ? Math.abs(porcOptimo - 50) / 50 : 1;
+
+    /////////// SEMÁFORO: VERDE EN LA ZONA ÓPTIMA, ÁMBAR AL ALEJARSE Y ROJO CERCA DE LOS LÍMITES ////////////
+    const semaforo = !rangoValido
+        ? { texto: "Rango no válido", color: "#ef4444", clase: "text-red-600", fondo: "bg-red-50" }
+        : desviacion <= 0.33
+            ? { texto: "Nivel óptimo", color: "#10b981", clase: "text-emerald-600", fondo: "bg-emerald-50" }
+            : desviacion <= 0.66
+                ? { texto: "En alerta", color: "#f59e0b", clase: "text-amber-600", fondo: "bg-amber-50" }
+                : { texto: "Nivel crítico", color: "#ef4444", clase: "text-red-600", fondo: "bg-red-50" };
 
     // Determinar si estamos en modo edición (cuando viene data)
     const isEditMode = !!data;
@@ -124,17 +134,17 @@ const FormBoveda: React.FC<FormBovedaProps> = ({ data, onClose, onSave }) => {
                 onFinish={onFinish}     // Se llama cuando pasa todas las validaciones
                 className="space-y-6"
             >
-                <div className="max-h-[60vh] md:max-h-[65vh] overflow-y-auto p-6 space-y-4 pr-4">
+                <div className="max-h-[75vh] md:max-h-[82vh] overflow-y-auto p-6 space-y-4 pr-4">
 
                     {/* SECCIÓN 1 — IDENTIFICACIÓN */}
-                    <div className="space-y-2">
+                    <div className="space-y-3">
                         <div className="border-b border-slate-100 pb-1">
                             <h3 className="text-xs font-bold uppercase tracking-wider text-slate-400">
                                 Identificación
                             </h3>
                         </div>
 
-                        <Row gutter={[10, 0]}>
+                        <Row gutter={[10, 16]}>
                             <Col xs={24} md={16}>
                                 <Form.Item
                                     label={<span className="text-slate-600 font-medium">Seleccione una Agencia</span>}
@@ -174,7 +184,7 @@ const FormBoveda: React.FC<FormBovedaProps> = ({ data, onClose, onSave }) => {
                     </div>
 
                     {/* SECCIÓN 2 — CUPOS DE EFECTIVO */}
-                    <div className="space-y-2">
+                    <div className="space-y-3">
                         <div className="border-b border-slate-100 pb-1">
                             <h3 className="text-xs font-bold uppercase tracking-wider text-slate-400">
                                 Cupos de Efectivo
@@ -193,7 +203,7 @@ const FormBoveda: React.FC<FormBovedaProps> = ({ data, onClose, onSave }) => {
                                 className="rounded-lg border-blue-100 bg-blue-50"
                             />
                         )}
-                        <Row gutter={[10, 0]}>
+                        <Row gutter={[10, 16]}>
                             <Col xs={24} sm={8}>
                                 <Form.Item
                                     label={<span className="text-slate-600 font-medium">Cupo Superior</span>}
@@ -242,14 +252,14 @@ const FormBoveda: React.FC<FormBovedaProps> = ({ data, onClose, onSave }) => {
                     </div>
 
                     {/* SECCIÓN 3 — RESPONSABLES*/}
-                    <div className="space-y-2">
+                    <div className="space-y-3">
                         <div className="border-b border-slate-100 pb-0">
                             <h3 className="text-xs font-bold uppercase tracking-wider text-slate-400">
                                 Responsables
                             </h3>
                         </div>
 
-                        <Row gutter={[10, 0]}>
+                        <Row gutter={[10, 16]}>
                             <Col xs={24} md={8}>
                                 <Form.Item
                                     label={<span className="text-slate-600 font-medium">Responsable</span>}
@@ -314,12 +324,21 @@ const FormBoveda: React.FC<FormBovedaProps> = ({ data, onClose, onSave }) => {
 
                     {/* 📊 SECCIÓN — VISTA DE CUPOS (TEXTOS ESTÁTICOS / COLORES DINÁMICOS) */}
                     <div className="bg-slate-50 rounded-xl p-5 border border-slate-100 mt-4">
-                        <div className="flex items-center gap-2 mb-4">
-                            <span className="text-lg">📊</span>
-                            <div>
-                                <h4 className="text-sm font-semibold text-slate-700 m-0">Vista de Cupos</h4>
-                                <p className="text-xs text-slate-400 m-0">Representación del rango de efectivo</p>
+                        <div className="flex items-center justify-between gap-2 mb-4">
+                            <div className="flex items-center gap-2">
+                                <span className="text-lg">📊</span>
+                                <div>
+                                    <h4 className="text-sm font-semibold text-slate-700 m-0">Vista de Cupos</h4>
+                                    <p className="text-xs text-slate-400 m-0">Representación del rango de efectivo</p>
+                                </div>
                             </div>
+
+                            {/* 🚦 Etiqueta de estado del semáforo según qué tan centrado está el Saldo Óptimo */}
+                            {tieneValores && (
+                                <span className={`text-[11px] font-bold px-2.5 py-1 rounded-lg ${semaforo.fondo} ${semaforo.clase}`}>
+                                    {semaforo.texto}
+                                </span>
+                            )}
                         </div>
 
                         {/* 📌 Nombres de referencia de la barra — TOTALMENTE ESTÁTICOS */}
@@ -329,39 +348,35 @@ const FormBoveda: React.FC<FormBovedaProps> = ({ data, onClose, onSave }) => {
                             <span className="text-right">Cupo superior</span>
                         </div>
 
-                        {/* 🕹️ Barra contenedora con tramos de color móviles */}
+                        {/* 🕹️ Barra contenedora con las zonas del semáforo */}
                         <div className="relative w-full h-4 bg-slate-200 rounded-full overflow-hidden shadow-inner">
-                            {tieneValores && (
+                            {tieneValores && rangoValido && (
                                 <>
-                                    {/* 🟢 Tramo Verde: Crece desde el inicio hasta el porcentaje del Nivel Óptimo */}
+                                    {/* 🚦 Zonas: rojo en los extremos (cerca de los cupos), ámbar de transición y verde al centro */}
                                     <div
-                                        className="absolute top-0 bottom-0 left-0 bg-emerald-500 transition-all duration-300 ease-out"
-                                        style={{ width: `${porcOptimo}%` }}
-                                    />
-
-                                    {/* 📍 Línea indicadora del Nivel Óptimo */}
-                                    <div
-                                        className="absolute top-0 bottom-0 w-0.5 bg-emerald-700 z-10 transition-all duration-300 ease-out"
-                                        style={{ left: `${porcOptimo}%` }}
-                                    />
-
-                                    {/* 🌸 Tramo Rosado: Inicia justo después del óptimo y cubre hasta alcanzar el porcentaje del Cupo Inferior */}
-                                    <div
-                                        className="absolute top-0 bottom-0 bg-rose-200 transition-all duration-300 ease-out"
+                                        className="absolute inset-0"
                                         style={{
-                                            left: `${porcOptimo}%`,
-                                            width: `${anchoRosado}%`
+                                            background: "linear-gradient(to right, #ef4444 0%, #f59e0b 25%, #10b981 50%, #f59e0b 75%, #ef4444 100%)"
                                         }}
+                                    />
+
+                                    {/* 📍 Marcador del Saldo Óptimo: se desplaza en tiempo real dentro del rango */}
+                                    <div
+                                        className="absolute top-0 bottom-0 w-1 bg-slate-800 rounded-full z-10 shadow ring-2 ring-white transition-all duration-300 ease-out"
+                                        style={{ left: `calc(${porcOptimo}% - 2px)` }}
                                     />
                                 </>
                             )}
                         </div>
 
                         {/* 📌 Valores monetarios dinámicos — TOTALMENTE ESTÁTICOS EN SU POSICIÓN */}
-                        <div className="grid grid-cols-3 text-xs text-slate-600 font-semibold mt-1">
-                            <span className="text-left">{formatoMoneda(limiteInferior)}</span>
-                            <span className="text-center">{formatoMoneda(saldoOptimo)}</span>
-                            <span className="text-right">{formatoMoneda(limiteSuperior)}</span>
+                        <div className="grid grid-cols-3 text-xs font-semibold mt-1">
+                            <span className="text-left text-slate-600">{formatoMoneda(limiteInferior)}</span>
+                            {/* El Nivel Óptimo toma el color del semáforo según su posición */}
+                            <span className={`text-center ${tieneValores ? semaforo.clase : "text-slate-600"}`}>
+                                {formatoMoneda(saldoOptimo)}
+                            </span>
+                            <span className="text-right text-slate-600">{formatoMoneda(limiteSuperior)}</span>
                         </div>
                     </div>
                 </div>

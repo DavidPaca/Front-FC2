@@ -716,7 +716,7 @@ export default function FlujoCajaOperativo() {
             onChange={(e) => setSearchText(e.target.value)}
             className="w-full sm:w-64 rounded-lg"
             allowClear
-            size="small"
+            size="middle"
           />
           <Button
             icon={<DownloadOutlined />}
@@ -724,7 +724,7 @@ export default function FlujoCajaOperativo() {
             disabled={!apiData}
             onClick={handleExportExcel}
             className="border-slate-300 rounded-lg text-slate-600 font-medium hover:text-blue-600"
-            size="small"
+            size="middle"
           >
             Exportar
           </Button>

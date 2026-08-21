@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from "react";
 import useService from "../../hooks/useService";
-import { ToastContainer } from "react-toastify";
+import { toast, ToastContainer } from "react-toastify";
 import Swal from "sweetalert2";
 import { ColumnType } from "antd/es/table";
 
@@ -11,6 +11,7 @@ import { EntidadFinancieraDTO, insertEntidadFinancieraDTO } from "../../types/en
 import { getAllEntidadesFinancieras, createEntidadFinanciera, updateEntidadFinanciera, deleteEntidadFinanciera } from "../../services/entidadFinancieraService";
 
 import FormEntidadFinanciera from "./components/entidadFinanciera/formEntidadFinanciera";
+import { exportToExcel } from "../../utils/exportExcel";
 
 const EntidadFinanciera = () => {
     // Estados temporales para control de búsquedas (conecta con tu lógica real)
@@ -237,6 +238,32 @@ const EntidadFinanciera = () => {
         item.contacto?.toLowerCase().includes(searchText.toLowerCase())
     );
 
+    ///////////  EXPORTAR A EXCEL  /////////////
+    const handleExportExcel = async () => {
+        if (!dataFiltrada.length) {
+            toast.info("No hay registros para exportar.");
+            return;
+        }
+        setIsExporting(true);
+        try {
+            await exportToExcel({
+                fileName: "Entidades_Financieras",
+                title: "Listado de Entidades Financieras",
+                data: dataFiltrada,
+                columns: [
+                    { header: "Entidad", key: "nombre" },
+                    { header: "RUC", key: "ruc", width: 16 },
+                    { header: "Contacto", key: "contacto" },
+                ],
+            });
+        } catch (error) {
+            console.error("Error al exportar entidades financieras:", error);
+            toast.error("Ocurrió un error al generar el Excel.");
+        } finally {
+            setIsExporting(false);
+        }
+    };
+
     return (
         <div className="space-y-2 p-1">
             {/* BLOQUE 1: Encabezado de Página */}
@@ -268,7 +295,7 @@ const EntidadFinanciera = () => {
                         onChange={(e) => setSearchText(e.target.value)}
                         className="w-full sm:w-64 rounded-lg"
                         allowClear
-                        size="small"
+                        size="middle"
                     />
 
                     <div className="flex items-center gap-1.5 w-full sm:w-auto justify-end">
@@ -276,9 +303,8 @@ const EntidadFinanciera = () => {
                             icon={<DownloadOutlined />}
                             loading={isExporting}
                             className="border-slate-300 rounded-lg text-slate-600 font-medium hover:text-blue-600"
-                            size="small"
-                            onClick={() =>
-                                console.log("Exportando...")}
+                            size="middle"
+                            onClick={handleExportExcel}
                         >
                             Exportar
                         </Button>
@@ -286,7 +312,7 @@ const EntidadFinanciera = () => {
                             type="primary"
                             icon={<PlusOutlined />}
                             className="bg-blue-600 hover:bg-blue-700 border-none rounded-lg font-medium shadow-sm"
-                            size="small"
+                            size="middle"
                             onClick={createModal}
                         >
                             Nueva Entidad

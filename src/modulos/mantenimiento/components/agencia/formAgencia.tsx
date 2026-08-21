@@ -148,10 +148,10 @@ const FormAgencia: React.FC<FormAgenciaProps> = ({ data, onClose, onSave }) => {
                 className="space-y-3"
                 size="small"
             >
-                <div className="max-h-[55vh] md:max-h-[60vh] overflow-y-auto p-3 space-y-3 pr-4">
+                <div className="max-h-[75vh] md:max-h-[80vh] overflow-y-auto p-5 space-y-4 pr-4">
                     {/* SECCIÓN 1 — IDENTIFICACIÓN */}
-                    <div className="space-y-2">
-                        <Row gutter={[8, 0]}>
+                    <div className="space-y-3">
+                        <Row gutter={[8, 16]}>
 
                             {/* Nombre */}
                             <Col xs={24} md={14}>
@@ -159,7 +159,7 @@ const FormAgencia: React.FC<FormAgenciaProps> = ({ data, onClose, onSave }) => {
                                     label={<span className="text-slate-600 font-medium text-[11px]">Nombre de la agencia / sucursal</span>}
                                     name="nombre"
                                     rules={[{ required: true, message: "Por favor ingresa el nombre de la agencia" }]}
-                                    className="mb-2"
+                                    className="mb-4"
                                 >
                                     <Input placeholder="Ej. Agencia Centro Cuenca" className="rounded-lg h-10 text-xs" size="small" />
                                 </Form.Item>
@@ -170,7 +170,7 @@ const FormAgencia: React.FC<FormAgenciaProps> = ({ data, onClose, onSave }) => {
                                     label={<span className="text-slate-600 font-medium text-[11px]">Código interno</span>}
                                     name="codigoInterno"
                                     rules={[{ required: true, message: "Requerido" }]}
-                                    className="mb-2"
+                                    className="mb-4"
                                 >
                                     <Input placeholder="Ej. AGC-001" className="rounded-lg h-10 text-xs" size="small" />
                                 </Form.Item>
@@ -181,7 +181,7 @@ const FormAgencia: React.FC<FormAgenciaProps> = ({ data, onClose, onSave }) => {
                                     label={<span className="text-slate-600 font-medium text-[11px]">Num de bóvedas</span>}
                                     name="numeroBovedas"
                                     rules={[{ required: true, message: "Requerido" }]}
-                                    className="mb-2"
+                                    className="mb-4"
                                 >
                                     <InputNumber
                                         placeholder="0"
@@ -197,7 +197,7 @@ const FormAgencia: React.FC<FormAgenciaProps> = ({ data, onClose, onSave }) => {
                                     label={<span className="text-slate-600 font-medium text-[11px]">Dirección</span>}
                                     name="direccion"
                                     rules={[{ required: true, message: "Por favor ingresa la dirección" }]}
-                                    className="mb-2"
+                                    className="mb-4"
                                 >
                                     <Input.TextArea
                                         placeholder="Calle, número, sector..."
@@ -212,11 +212,12 @@ const FormAgencia: React.FC<FormAgenciaProps> = ({ data, onClose, onSave }) => {
                                 <Form.Item
                                     label={<span className="text-slate-600 font-medium text-[11px]">Horario de atención</span>}
                                     name="horarioAtencionID"
-                                    className="mb-2"
+                                    className="mb-4"
                                 >
                                     <Select
                                         placeholder="Seleccione..."
                                         className="h-10"
+                                        size="large"
                                         // styles={{ popup: { root: { borderRadius: '8px' } } }}
                                         loading={dataHorarioAtencionLoading}
                                         disabled={dataHorarioAtencionLoading}
@@ -236,7 +237,7 @@ const FormAgencia: React.FC<FormAgenciaProps> = ({ data, onClose, onSave }) => {
                                 <Form.Item
                                     label={<span className="text-slate-600 font-medium text-[11px]">Código SEPS</span>}
                                     name="codigoSEPS"
-                                    className="mb-2"
+                                    className="mb-4"
                                 >
                                     <Input placeholder="A1" className="rounded-lg h-10 text-xs" size="small" />
                                 </Form.Item>
@@ -247,11 +248,12 @@ const FormAgencia: React.FC<FormAgenciaProps> = ({ data, onClose, onSave }) => {
                                     label={<span className="text-slate-600 font-medium text-[11px]">Provincia</span>}
                                     name="provinciaID"
                                     rules={[{ required: true, message: "Seleccione un provincia" }]}
-                                    className="mb-2"
+                                    className="mb-4"
                                 >
                                     <Select
                                         placeholder="Seleccione..."
                                         className="h-10 w-full"
+                                        size="large"
                                         // popupClassName="rounded-lg"
                                         styles={{
                                             popup: {
@@ -285,11 +287,12 @@ const FormAgencia: React.FC<FormAgenciaProps> = ({ data, onClose, onSave }) => {
                                     label={<span className="text-slate-600 font-medium text-[11px]">Cantón</span>}
                                     name="cantonID"
                                     rules={[{ required: true, message: "Seleccione un cantón" }]}
-                                    className="mb-2"
+                                    className="mb-4"
                                 >
                                     <Select
                                         placeholder="Seleccione..."
                                         className="h-10 w-full"
+                                        size="large"
                                         styles={{
                                             popup: {
                                                 root: { borderRadius: '8px' }
@@ -317,11 +320,12 @@ const FormAgencia: React.FC<FormAgenciaProps> = ({ data, onClose, onSave }) => {
                                     label={<span className="text-slate-600 font-medium text-[11px]">Ciudad / Parroquia</span>}
                                     name="parroquiaID"
                                     rules={[{ required: true, message: "Seleccione una parroquia" }]}
-                                    className="mb-2"
+                                    className="mb-4"
                                 >
                                     <Select
                                         placeholder="Seleccione..."
                                         className="h-10 w-full"
+                                        size="large"
                                         styles={{
                                             popup: {
                                                 root: { borderRadius: '8px' }
@@ -344,7 +348,7 @@ const FormAgencia: React.FC<FormAgenciaProps> = ({ data, onClose, onSave }) => {
                                     label={<span className="text-slate-600 font-medium text-[11px]">Nombre del responsable</span>}
                                     name="responsable"
                                     rules={[{ required: true, message: "Nombre del responsable requerido" }]}
-                                    className="mb-2"
+                                    className="mb-4"
                                 >
                                     <Input placeholder="Nombres y apellidos" className="rounded-lg h-10 text-xs" size="small" />
                                 </Form.Item>
@@ -355,7 +359,7 @@ const FormAgencia: React.FC<FormAgenciaProps> = ({ data, onClose, onSave }) => {
                                     label={<span className="text-slate-600 font-medium text-[11px]">Número celular</span>}
                                     name="celular"
                                     rules={[{ required: true, message: "Celular requerido" }]}
-                                    className="mb-2"
+                                    className="mb-4"
                                 >
                                     <Input placeholder="09X XXX XXXX" className="rounded-lg h-10 text-xs" size="small" />
                                 </Form.Item>
@@ -366,7 +370,7 @@ const FormAgencia: React.FC<FormAgenciaProps> = ({ data, onClose, onSave }) => {
                                     label={<span className="text-slate-600 font-medium text-[11px]">Número IP</span>}
                                     name="numeroIP"
                                     rules={[{ required: true, message: "IP requerida" }]}
-                                    className="mb-2"
+                                    className="mb-4"
                                 >
                                     <Input placeholder="192.168.X.X" className="rounded-lg h-10 text-xs" size="small" />
                                 </Form.Item>

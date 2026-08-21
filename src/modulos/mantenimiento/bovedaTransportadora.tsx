@@ -10,6 +10,7 @@ import { SearchOutlined, PlusOutlined, DownloadOutlined, EditOutlined, DeleteOut
 import { BovedaTransportadoraDTO, insertBovedaTransportadoraDTO } from "../../types/bovedaTransportadora";
 import { getAllBovedaTransportadora, createBovedaTransportadora, updateBovedaTransportadora, deleteBovedaTransportadora } from "../../services/bovedaTransportadoraService";
 import FormBovedaTransportadora from "./components/bovedaTransportadora/formBovedaTransportadora";
+import { exportToExcel, estadoTexto } from "../../utils/exportExcel";
 
 const BovedaTransportadora = () => {
     const [searchText, setSearchText] = useState("");
@@ -337,6 +338,37 @@ const BovedaTransportadora = () => {
         item.frecuenciaTrasladoNombre.toString().includes(searchText.toString())
     );
 
+    ///////////  EXPORTAR A EXCEL  /////////////
+    const handleExportExcel = async () => {
+        if (!dataFiltrada?.length) {
+            toast.info("No hay registros para exportar.");
+            return;
+        }
+        setIsExporting(true);
+        try {
+            await exportToExcel({
+                fileName: "Bovedas_Transportadoras",
+                title: "Listado de Bóvedas Transportadoras",
+                data: dataFiltrada,
+                columns: [
+                    { header: "Estado", value: (r) => estadoTexto(r.estado), width: 12 },
+                    { header: "Código", key: "codigo" },
+                    { header: "Agencia", key: "agenciaNombre" },
+                    { header: "Cupo Superior", key: "cupoSuperior", format: "money" },
+                    { header: "Cupo Inferior", key: "cupoInferior", format: "money" },
+                    { header: "Responsable ETV", key: "responsable" },
+                    { header: "Frecuencia", key: "frecuenciaTrasladoNombre" },
+                    { header: "Contacto", key: "contacto" },
+                ],
+            });
+        } catch (error) {
+            console.error("Error al exportar bóvedas transportadoras:", error);
+            toast.error("Ocurrió un error al generar el Excel.");
+        } finally {
+            setIsExporting(false);
+        }
+    };
+
     return (
         <div className="space-y-2 p-2">
             {/* BLOQUE 1: Encabezado de Página */}
@@ -367,7 +399,7 @@ const BovedaTransportadora = () => {
                         onChange={(e) => setSearchText(e.target.value)}
                         className="w-full sm:w-64 rounded-lg"
                         allowClear
-                        size="small"
+                        size="middle"
                     />
 
                     <div className="flex items-center gap-2 w-full sm:w-auto justify-end">
@@ -375,9 +407,8 @@ const BovedaTransportadora = () => {
                             icon={<DownloadOutlined />}
                             loading={isExporting}
                             className="border-slate-300 rounded-lg text-slate-600 font-medium hover:text-blue-600"
-                            onClick={() =>
-                                console.log("Exportando...")}
-                            size="small"
+                            onClick={handleExportExcel}
+                            size="middle"
                         >
                             Exportar
                         </Button>
@@ -386,7 +417,7 @@ const BovedaTransportadora = () => {
                             icon={<PlusOutlined />}
                             className="bg-blue-600 hover:bg-blue-700 border-none rounded-lg font-medium shadow-sm"
                             onClick={createModal}
-                            size="small"
+                            size="middle"
                         >
                             Nueva Agencia
                         </Button>

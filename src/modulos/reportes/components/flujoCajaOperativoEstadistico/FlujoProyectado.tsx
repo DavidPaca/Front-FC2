@@ -8,7 +8,7 @@ import {
     RubroProyeccionDTO,
     SendaAgregadaVM,
 } from "../../../../types/flujoCajaOperativoEstadistico";
-import { COLORES, conf, fmt, intervalo, ordenarPorMagnitud, sgn } from "../../flujoCajaOperativoEstadistico/utils/flujoEstadistico";
+import { COLORES, conf, fmt, intervalo, ordenarConOtrosAlFinal, sgn } from "../../flujoCajaOperativoEstadistico/utils/flujoEstadistico";
 import { PuntoDeQuiebre, usePuntosDeQuiebre } from "../../flujoCajaOperativoEstadistico/utils/usePuntosDeQuiebre";
 import { Nota, Panel, TagConfianza, TagModelo } from "./Panel";
 import SparklineRubro from "./SparklineRubro";
@@ -52,7 +52,7 @@ const FlujoProyectado: React.FC<Props> = ({ proyeccion, senda, horizonte, totale
         const rows: FilaTabla[] = [];
 
         rows.push({ key: "sec-e", tipo: "seccion", etiqueta: "ENTRADAS DE EFECTIVO" });
-        ordenarPorMagnitud(entradas, horizonte).forEach((r) =>
+        ordenarConOtrosAlFinal(entradas, horizonte).forEach((r) =>
             rows.push({ key: `e-${r.rubro}`, tipo: "dato", etiqueta: r.rubro, rubro: r })
         );
         rows.push({
@@ -64,7 +64,7 @@ const FlujoProyectado: React.FC<Props> = ({ proyeccion, senda, horizonte, totale
         });
 
         rows.push({ key: "sec-s", tipo: "seccion", etiqueta: "SALIDAS DE EFECTIVO " });
-        ordenarPorMagnitud(salidas, horizonte).forEach((r) =>
+        ordenarConOtrosAlFinal(salidas, horizonte).forEach((r) =>
             rows.push({ key: `s-${r.rubro}`, tipo: "dato", etiqueta: r.rubro, rubro: r })
         );
         rows.push({

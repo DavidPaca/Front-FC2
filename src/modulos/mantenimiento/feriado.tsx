@@ -13,6 +13,7 @@ import { createFeriado, updateFeriado, deleteFeriado } from "../../services/feri
 import { getAllAgenciasFeriado } from "../../services/agenciaFeriadoService";
 
 import FormFeriado from "./components/feriados/formFeriado";
+import { exportToExcel, estadoTexto, fechaTexto } from "../../utils/exportExcel";
 
 const Feriado = () => {
     const [searchText, setSearchText] = useState("");
@@ -344,6 +345,48 @@ const Feriado = () => {
         item.descripcion.toString().includes(searchText.toString())
     );
 
+    ///////////  EXPORTAR A EXCEL  /////////////
+    const handleExportExcel = async () => {
+        if (!dataFiltrada.length) {
+            toast.info("No hay registros para exportar.");
+            return;
+        }
+        setIsExporting(true);
+        try {
+            await exportToExcel({
+                fileName: "Feriados",
+                title: "Listado de Feriados",
+                data: dataFiltrada,
+                columns: [
+                    { header: "Fecha", value: (r) => fechaTexto(r.fecha), width: 14 },
+                    { header: "Descripción", key: "descripcion" },
+                    {
+                        header: "Agencias",
+                        // El arreglo de agencias se aplana en una sola celda separada por comas
+                        value: (r) =>
+                            r.agencias?.length
+                                ? r.agencias
+                                    .map((ag: any) =>
+                                        (ag.agenciaNombre || "Sin nombre").replace(
+                                            /COOPERATIVA DE AHORRO Y CREDITO CREDIAMIGO LTDA\s*-\s*/gi,
+                                            ""
+                                        )
+                                    )
+                                    .join(", ")
+                                : "No asignadas",
+                        width: 45,
+                    },
+                    { header: "Estado", value: (r) => estadoTexto(r.estado), width: 12 },
+                ],
+            });
+        } catch (error) {
+            console.error("Error al exportar feriados:", error);
+            toast.error("Ocurrió un error al generar el Excel.");
+        } finally {
+            setIsExporting(false);
+        }
+    };
+
     return (
         <div className="space-y-2 p-1">
             {/* BLOQUE 1: Encabezado de Página */}
@@ -374,7 +417,7 @@ const Feriado = () => {
                         onChange={(e) => setSearchText(e.target.value)}
                         className="w-full sm:w-64 rounded-lg"
                         allowClear
-                        size="small"
+                        size="middle"
                     />
 
                     <div className="flex items-center gap-1.5 w-full sm:w-auto justify-end">
@@ -382,9 +425,8 @@ const Feriado = () => {
                             icon={<DownloadOutlined />}
                             loading={isExporting}
                             className="border-slate-300 rounded-lg text-slate-600 font-medium hover:text-blue-600"
-                            size="small"
-                            onClick={() =>
-                                console.log("Exportando...")}
+                            size="middle"
+                            onClick={handleExportExcel}
                         >
                             Exportar
                         </Button>
@@ -392,7 +434,7 @@ const Feriado = () => {
                             type="primary"
                             icon={<PlusOutlined />}
                             className="bg-blue-600 hover:bg-blue-700 border-none rounded-lg font-medium shadow-sm"
-                            size="small"
+                            size="middle"
                             onClick={createModal}
                         >
                             Nueva Feriado

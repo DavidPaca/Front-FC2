@@ -67,7 +67,7 @@ const FormBucket: React.FC<FormBucketProps> = ({ data, escenarioNombre, onClose,
                 onFinish={onFinish}
                 className="space-y-6"
             >
-                <div className="max-h-[60vh] overflow-y-auto p-6 space-y-4 pr-4">
+                <div className="max-h-[75vh] overflow-y-auto p-6 space-y-5 pr-4">
                     <Form.Item
                         label={<span className="text-slate-600 font-medium">Escenario</span>}
                     >

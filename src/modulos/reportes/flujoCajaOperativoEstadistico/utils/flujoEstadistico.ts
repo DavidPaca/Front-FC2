@@ -103,6 +103,17 @@ export const sigmaAgregada = (rubros: RubroProyeccionDTO[], h: Horizonte): numbe
 export const ordenarPorMagnitud = (rubros: RubroProyeccionDTO[], h: Horizonte): RubroProyeccionDTO[] =>
     [...rubros].sort((a, b) => Math.abs(intervalo(b, h).proyeccion) - Math.abs(intervalo(a, h).proyeccion));
 
+/**
+ * Igual que ordenarPorMagnitud, pero los rubros "Otros" (p. ej. "Otros
+ * ingresos", "Otros gastos y pérdidas") se muestran al final del grupo,
+ * sin importar su magnitud.
+ */
+export const ordenarConOtrosAlFinal = (rubros: RubroProyeccionDTO[], h: Horizonte): RubroProyeccionDTO[] => {
+    const ordenados = ordenarPorMagnitud(rubros, h);
+    const esOtros = (r: RubroProyeccionDTO) => /otros/i.test(r.rubro);
+    return [...ordenados.filter((r) => !esOtros(r)), ...ordenados.filter(esOtros)];
+};
+
 /** Totales de entradas, salidas y flujo neto para el horizonte activo. */
 export const calcularTotales = (proyeccion: ProyeccionResponseDTO | null, h: Horizonte) => {
     const rubros = proyeccion?.rubros ?? [];

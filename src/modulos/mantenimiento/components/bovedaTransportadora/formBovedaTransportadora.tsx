@@ -130,15 +130,15 @@ const FormBovedaTransportadora: React.FC<FormBovedaTransportadoraProps> = ({ dat
                 //requiredMark="optional" // Muestra "(Opcional)" en campos no requeridos
                 className="space-y-6"
             >
-                <div className="max-h-[60vh] md:max-h-[65vh] overflow-y-auto p-6 space-y-6 pr-4">
+                <div className="max-h-[75vh] md:max-h-[82vh] overflow-y-auto p-6 space-y-6 pr-4">
                     {/* SECCIÓN 1 — IDENTIFICACIÓN */}
-                    <div className="space-y-2">
+                    <div className="space-y-3">
                         <div className="border-b border-slate-100 pb-1">
                             <h3 className="text-xs font-bold uppercase tracking-wider text-slate-400">
                                 Identificación
                             </h3>
                         </div>
-                        <Row gutter={[10, 0]}>
+                        <Row gutter={[10, 16]}>
                             <Col xs={24} md={14}>
                                 <Form.Item
                                     label={<span className="text-slate-600 font-medium">Seleccione una Agencia</span>}
@@ -193,14 +193,14 @@ const FormBovedaTransportadora: React.FC<FormBovedaTransportadoraProps> = ({ dat
                     </div>
 
                     {/* SECCIÓN 2 — CUPOS DE TRASLADOS AUTORIZADOS */}
-                    <div className="space-y-2">
+                    <div className="space-y-3">
                         <div className="border-b border-slate-100 pb-1">
                             <h3 className="text-xs font-bold uppercase tracking-wider text-slate-400">
                                 Cupos de Traslado Autorizado
                             </h3>
                         </div>
 
-                        <Row gutter={[10, 0]}>
+                        <Row gutter={[10, 16]}>
                             <Col xs={24} sm={12}>
                                 <Form.Item
                                     label={<span className="text-slate-600 font-medium">Cupo Superior</span>}
@@ -234,13 +234,13 @@ const FormBovedaTransportadora: React.FC<FormBovedaTransportadoraProps> = ({ dat
                     </div>
 
                     {/* SECCIÓN 3 — RESPONSABLES ETV */}
-                    <div className="space-y-2">
+                    <div className="space-y-3">
                         <div className="border-b border-slate-100 pb-1">
                             <h3 className="text-xs font-bold uppercase tracking-wider text-slate-400">
                                 Responsables ETV
                             </h3>
                         </div>
-                        <Row gutter={[10, 0]}>
+                        <Row gutter={[10, 16]}>
                             <Col xs={24} md={12}>
                                 <Form.Item
                                     label={<span className="text-slate-600 font-medium">Responsable Institucional</span>}

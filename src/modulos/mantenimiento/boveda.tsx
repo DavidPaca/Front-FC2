@@ -11,6 +11,7 @@ import { BovedaDTO, insertBovedaDTO } from "../../types/boveda";
 import { getAllBoveda, createBoveda, updateBoveda, deleteBoveda } from "../../services/bovedaService";
 
 import FormBoveda from "./components/boveda/formBoveda";
+import { exportToExcel } from "../../utils/exportExcel";
 
 const Boveda = () => {
     const [searchText, setSearchText] = useState("");
@@ -257,6 +258,35 @@ const Boveda = () => {
         item.codigo.toString().includes(searchText.toString())
     );
 
+    ///////////  EXPORTAR A EXCEL  /////////////
+    const handleExportExcel = async () => {
+        if (!dataFiltrada?.length) {
+            toast.info("No hay registros para exportar.");
+            return;
+        }
+        setIsExporting(true);
+        try {
+            await exportToExcel({
+                fileName: "Bovedas",
+                title: "Listado de Bóvedas",
+                data: dataFiltrada,
+                columns: [
+                    { header: "Nombre de la Agencia", key: "agenciaNombre" },
+                    { header: "Código de Bóveda", key: "codigo" },
+                    { header: "Responsable", key: "responsableNombre" },
+                    { header: "Cupo Inferior", key: "limiteInferior", format: "money" },
+                    { header: "Cupo Superior", key: "limiteSuperior", format: "money" },
+                    { header: "Saldo Óptimo", key: "saldoOptimo", format: "money" },
+                ],
+            });
+        } catch (error) {
+            console.error("Error al exportar bóvedas:", error);
+            toast.error("Ocurrió un error al generar el Excel.");
+        } finally {
+            setIsExporting(false);
+        }
+    };
+
     return (
         <div className="space-y-2 p-1">
             {/* BLOQUE 1: Encabezado de Página */}
@@ -287,7 +317,7 @@ const Boveda = () => {
                         onChange={(e) => setSearchText(e.target.value)}
                         className="w-full sm:w-64 rounded-lg"
                         allowClear
-                        size="small"
+                        size="middle"
                     />
 
                     <div className="flex items-center gap-1.5 w-full sm:w-auto justify-end">
@@ -295,9 +325,8 @@ const Boveda = () => {
                             icon={<DownloadOutlined />}
                             loading={isExporting}
                             className="border-slate-300 rounded-lg text-slate-600 font-medium hover:text-blue-600"
-                            size="small"
-                            onClick={() =>
-                                console.log("Exportando...")}
+                            size="middle"
+                            onClick={handleExportExcel}
                         >
                             Exportar
                         </Button>
@@ -305,7 +334,7 @@ const Boveda = () => {
                             type="primary"
                             icon={<PlusOutlined />}
                             className="bg-blue-600 hover:bg-blue-700 border-none rounded-lg font-medium shadow-sm"
-                            size="small"
+                            size="middle"
                             onClick={createModal}
                         >
                             Nueva Agencia

@@ -125,16 +125,16 @@ const FormFeriado: React.FC<FormFeriadoProps> = ({ data, onClose, onSave }) => {
                 onFinish={onFinish}
                 className="space-y-6"
             >
-                <div className="max-h-[60vh] md:max-h-[65vh] overflow-y-auto p-6 space-y-6 pr-4">
+                <div className="max-h-[75vh] md:max-h-[82vh] overflow-y-auto p-6 space-y-6 pr-4">
 
                     {/* SECCIÓN 1 — DATOS GENERALES DEL FERIADO */}
-                    <div className="space-y-2">
+                    <div className="space-y-3">
                         <div className="border-b border-slate-100 pb-1">
                             <h3 className="text-xs font-bold uppercase tracking-wider text-slate-400">
                                 Información del Feriado
                             </h3>
                         </div>
-                        <Row gutter={[16, 0]}>
+                        <Row gutter={[16, 16]}>
                             <Col xs={24} md={12}>
                                 <Form.Item
                                     label={<span className="text-slate-600 font-medium">Fecha</span>}
@@ -176,13 +176,13 @@ const FormFeriado: React.FC<FormFeriadoProps> = ({ data, onClose, onSave }) => {
                     </div>
 
                     {/* SECCIÓN 2 — ASIGNACIÓN */}
-                    <div className="space-y-2">
+                    <div className="space-y-3">
                         <div className="border-b border-slate-100 pb-1">
                             <h3 className="text-xs font-bold uppercase tracking-wider text-slate-400">
                                 Alcance y Agencias
                             </h3>
                         </div>
-                        <Row gutter={[16, 0]}>
+                        <Row gutter={[16, 16]}>
                             <Col xs={24}>
                                 <Form.Item
                                     label={<span className="text-slate-600 font-medium">Seleccione las Agencias Afectadas</span>}

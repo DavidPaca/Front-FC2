@@ -498,7 +498,7 @@ const Escenario = () => {
                         onChange={(e) => setSearchText(e.target.value)}
                         className="w-full sm:w-64 rounded-lg"
                         allowClear
-                        size="small"
+                        size="middle"
                     />
 
                     <div className="flex items-center gap-1.5 w-full sm:w-auto justify-end">
@@ -507,7 +507,7 @@ const Escenario = () => {
                             icon={<PlusOutlined />}
                             className="bg-blue-600 hover:bg-blue-700 border-none rounded-lg font-medium shadow-sm"
                             onClick={createModalEscenario}
-                            size="small"
+                            size="middle"
                         >
                             Nuevo Escenario
                         </Button>
