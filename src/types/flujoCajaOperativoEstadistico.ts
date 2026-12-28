@@ -10,6 +10,7 @@
 // La institución NO viaja en los DTOs: el backend la resuelve desde
 // el token JWT (mismo criterio que el módulo de Gestión de Riesgo).
 // ════════════════════════════════════════════════════════════════
+import { ModeloMotor } from "./motorFC";
 
 /** Naturaleza del rubro dentro del estado de flujo. */
 export type TipoRubro = "E" | "S";
@@ -18,7 +19,7 @@ export type TipoRubro = "E" | "S";
 export type Horizonte = "M" | "T" | "A";
 
 /** Modelos candidatos evaluados por validación cruzada de origen móvil. */
-export type ModeloNombre = "AutoETS" | "AutoARIMA" | "SeasonalNaive";
+export type ModeloNombre = ModeloMotor;
 
 /** Semáforo de confianza derivado en el front a partir de MASE + Ljung-Box. */
 export type NivelConfianza = "Alta" | "Media" | "Baja";

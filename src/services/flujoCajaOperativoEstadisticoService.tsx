@@ -15,9 +15,13 @@ import {
     RubroProyeccionDTO,
     SendaPuntoDTO,
     SendaResponseDTO,
+    TipoRubro,
 } from "../types/flujoCajaOperativoEstadistico";
 import { RoutesConfig } from "../types/routesConfig";
 import api from "../interceptors/authInterceptor";
+import { MotorFCProyeccionDTO, MotorFCRubroProyectadoDTO } from "../types/motorFC";
+import { getCortesMotor as getCortesApiMotor, getProyeccionMotor as getProyeccionApiMotor } from "./motorFCService";
+import { capitalizar } from "../modulos/reportes/flujoCajaOperativoEstadistico/utils/flujoEstadistico";
 import { BACKTESTING_RESPALDO, DIAGNOSTICO_RESPALDO, FLUJO_RESPALDO } from "./mocks/proyeccionFCOMock";
 
 var API_URL = "";
@@ -40,11 +44,9 @@ const initializeFlujoCajaOperativoEstadisticoService = (config: RoutesConfig) =>
 const HORIZONTE_POR_DEFECTO = 12;
 
 /**
- * Períodos proyectables.
- *
- * PENDIENTE BACKEND: no existe un endpoint que liste las corridas
- * disponibles, así que por ahora se declaran aquí. `fecha` es el fin de
- * mes del período, que es lo que reciben los tres endpoints.
+ * Períodos de las corridas de respaldo (ProyeccionFCO y datos de demostración).
+ * Solo se usan si el motor no responde; con el motor, `getPeriodos` los
+ * deriva de sus cortes. `fecha` es el fin de mes del período.
  */
 const PERIODOS_DISPONIBLES: PeriodoProyeccionDTO[] = [
     { periodo: "2026-05", etiqueta: "Mayo 2026", fecha: "2026-05-31" },
@@ -80,7 +82,23 @@ const RUBROS_NO_CALCULABLES: RubroNoCalculableDTO[] = [
     },
 ];
 
-const getPeriodos = async (): Promise<PeriodoProyeccionDTO[]> => PERIODOS_DISPONIBLES;
+/**
+ * Períodos proyectables: el mes siguiente a cada corte B11 cargado.
+ * Si el motor no responde se usa la lista declarada arriba.
+ */
+const getPeriodos = async (): Promise<PeriodoProyeccionDTO[]> => {
+    try {
+        const cortes = await getCortesMotor();
+        if (!cortes.length) return PERIODOS_DISPONIBLES;
+        return cortes.map((corte) => {
+            const fecha = finDeMes(corte, 1);
+            return { periodo: fecha.slice(0, 7), etiqueta: capitalizar(etiquetaMes(fecha)), fecha };
+        });
+    } catch (error) {
+        console.error("GetCortes del motor no disponible, usando los períodos declarados:", error);
+        return PERIODOS_DISPONIBLES;
+    }
+};
 
 /**
  * Respaldo del período pedido. Se exige coincidencia exacta de fecha: servir
@@ -341,6 +359,183 @@ const mapearBacktesting = (backtesting?: BacktestingApiResponseDTO | null): Back
     };
 };
 
+// ════════════════════════════════════════════════════════════════
+// MOTOR DE PROYECCIÓN — controlador MotorFC (fuente principal)
+//
+// El motor proyecta en vivo desde un corte B11: el período a proyectar
+// es el mes siguiente al corte. Una sola corrida trae la senda de 12
+// meses, de la que salen las tres vistas. El valor real del backtesting
+// sale de la historia de la corrida del último corte.
+// Ver Docs/ContratoMotorFC.md del backend.
+// ════════════════════════════════════════════════════════════════
+
+/** Cuantil 0,90 de la normal, el mismo del motor (core/proyeccion.py). */
+const Z80 = 1.2815515655446004;
+
+/** Fin del mes desplazado `meses` desde una fecha ISO, sin pasar por la zona horaria. */
+const finDeMes = (iso: string, meses: number): string =>
+    new Date(Date.UTC(anioDe(iso), mesDe(iso) + meses + 1, 0)).toISOString().slice(0, 10);
+
+const getCortesMotor = async (): Promise<string[]> => ((await getCortesApiMotor())?.cortes ?? []).map(soloFecha);
+
+const getProyeccionMotor = (fechaCorte: string): Promise<MotorFCProyeccionDTO> =>
+    getProyeccionApiMotor({ fechaCorte, horizonte: "ANUAL", reelegirModelo: false });
+
+const tipoMotor = (tipo: string): TipoRubro => (tipo === "ENTRADA" ? "E" : "S");
+
+/**
+ * Suma de los primeros `k` meses de la senda con la fórmula del motor
+ * (ResultadoRubro.agregado): la incertidumbre se compone con la correlación
+ * entre horizontes `rho` que declara la corrida, no en cuadratura.
+ */
+const agregarMotor = (r: MotorFCRubroProyectadoDTO, k: number): IntervaloDTO => {
+    const n = Math.min(k, r.senda.length);
+    const rho = r.proyeccion.rhoHorizontes ?? 1;
+    let proyeccion = 0;
+    let sumaSd = 0;
+    let sumaVar = 0;
+    for (let i = 0; i < n; i++) {
+        const sd = (r.sendaHi80[i] - r.sendaLo80[i]) / 2 / Z80;
+        proyeccion += r.senda[i];
+        sumaSd += sd;
+        sumaVar += sd * sd;
+    }
+    const semi = Z80 * Math.sqrt(Math.max((1 - rho) * sumaVar + rho * sumaSd * sumaSd, 0));
+    return { proyeccion, lo80: proyeccion - semi, hi80: proyeccion + semi };
+};
+
+/** Semiancho del agregado de varios rubros: independencia entre rubros, como `consolidar` del motor. */
+const sigmaRubrosMotor = (rubros: RubroProyeccionDTO[], h: Horizonte): number =>
+    Math.sqrt(
+        rubros.reduce((a, r) => {
+            const v = h === "M" ? r.mensual : h === "T" ? r.trimestral : r.anual;
+            return a + Math.pow((v.hi80 - v.lo80) / 2, 2);
+        }, 0)
+    );
+
+const mapearMotor = (
+    p: MotorFCProyeccionDTO,
+    reales: Map<string, number> | null
+): Omit<ReporteProyeccionVM, "esRespaldo" | "diagnosticoEsRespaldo" | "backtestingEsRespaldo"> => {
+    const corte = soloFecha(p.corrida.fechaCorte);
+    const periodo = finDeMes(corte, 1).slice(0, 7);
+    const meses = p.rubros[0]?.senda.length ?? 0;
+    const etiqueta = (k: number) => {
+        const inicio = etiquetaMes(finDeMes(corte, 1));
+        const n = Math.min(k, meses);
+        return n <= 1 ? inicio : `${inicio} a ${etiquetaMes(finDeMes(corte, n))}`;
+    };
+
+    const rubros: RubroProyeccionDTO[] = p.rubros.map((r) => ({
+        rubro: r.rubro,
+        tipo: tipoMotor(r.tipo),
+        cuentas: r.cuentas,
+        modelo: r.modelo,
+        mase: r.mase,
+        ljungBoxP: r.lbP,
+        ultimoReal: r.ultimoReal,
+        historico: r.historia,
+        mensual: agregarMotor(r, MESES_POR_HORIZONTE.M),
+        trimestral: agregarMotor(r, MESES_POR_HORIZONTE.T),
+        anual: agregarMotor(r, MESES_POR_HORIZONTE.A),
+    }));
+
+    const realesRubros = reales ? rubros.filter((r) => reales.has(r.rubro)) : [];
+
+    return {
+        proyeccion: {
+            periodo,
+            corte,
+            nCortes: p.corrida.nCortes,
+            saldoInicial: p.saldoInicial ?? 0,
+            etiquetas: { M: etiqueta(MESES_POR_HORIZONTE.M), T: etiqueta(MESES_POR_HORIZONTE.T), A: etiqueta(MESES_POR_HORIZONTE.A) },
+            sigmaNeto: {
+                M: sigmaRubrosMotor(rubros, "M"),
+                T: sigmaRubrosMotor(rubros, "T"),
+                A: sigmaRubrosMotor(rubros, "A"),
+            },
+            degradacion: p.degradacion,
+            tieneBacktest: realesRubros.length > 0,
+            rubros,
+            rubrosNoCalculables: p.noCalculables.map((n) => ({ rubro: n.nombre, tipo: tipoMotor(n.tipo), motivo: n.razon })),
+        },
+        senda: {
+            periodo,
+            meses: Array.from({ length: meses }, (_, i) => MESES_CORTOS[mesDe(finDeMes(corte, i + 1))]),
+            rubros: p.rubros.map((r) => ({
+                rubro: r.rubro,
+                tipo: tipoMotor(r.tipo),
+                senda: r.senda,
+                sendaLo: r.sendaLo80,
+                sendaHi: r.sendaHi80,
+            })),
+        },
+        diagnostico: {
+            periodo,
+            nCortes: p.corrida.nCortes,
+            degradacion: p.degradacion,
+            rubros: p.rubros.map((r) => ({
+                rubro: r.rubro,
+                tipo: tipoMotor(r.tipo),
+                cuentas: r.cuentas,
+                nObs: r.nObs,
+                maseAutoETS: r.masePorModelo.AutoETS ?? null,
+                maseAutoARIMA: r.masePorModelo.AutoARIMA ?? null,
+                maseSeasonalNaive: r.masePorModelo.SeasonalNaive ?? null,
+                modeloGanador: r.modelo,
+                mase: r.mase,
+                smape: r.smape,
+                ljungBoxP: r.lbP,
+            })),
+        },
+        backtesting: realesRubros.length
+            ? { periodo, corte, rubros: realesRubros.map((r) => ({ rubro: r.rubro, real: reales!.get(r.rubro) as number })) }
+            : null,
+    };
+};
+
+/**
+ * Valor registrado de cada rubro en el período `fecha` (fin de mes), leído de
+ * la historia de la corrida del último corte. null si el mes aún no tiene
+ * balance o quedó fuera de la historia que devuelve el motor.
+ */
+const realesDelPeriodo = (fecha: string, cortes: string[], ultima: MotorFCProyeccionDTO): Map<string, number> | null => {
+    const distancia = cortes.length - 1 - cortes.indexOf(fecha);
+    const reales = new Map<string, number>();
+    ultima.rubros.forEach((r) => {
+        const valor = r.historia[r.historia.length - 1 - distancia];
+        if (valor !== undefined && valor !== null) reales.set(r.rubro, valor);
+    });
+    return reales.size ? reales : null;
+};
+
+/**
+ * Corrida del motor para el período `fecha` (fin del mes a proyectar). Si ese
+ * mes ya tiene balance, se pide además la corrida del último corte para
+ * obtener el valor real del backtesting.
+ */
+const getReporteMotor = async (fecha: string): Promise<ReporteProyeccionVM> => {
+    const cortes = await getCortesMotor();
+    const corte = finDeMes(fecha, -1);
+    if (!cortes.includes(corte)) {
+        throw new Error(`No hay balance B11 al ${corte}, que es el corte necesario para proyectar ${etiquetaMes(fecha)}.`);
+    }
+    const ultimo = cortes[cortes.length - 1];
+    const conReal = cortes.includes(fecha);
+
+    const [proyeccion, ultima] = await Promise.all([
+        getProyeccionMotor(corte),
+        conReal ? getProyeccionMotor(ultimo) : Promise.resolve(null),
+    ]);
+
+    return {
+        ...mapearMotor(proyeccion, ultima ? realesDelPeriodo(fecha, cortes, ultima) : null),
+        esRespaldo: false,
+        diagnosticoEsRespaldo: false,
+        backtestingEsRespaldo: false,
+    };
+};
+
 /** Lo que la pantalla necesita para pintar las tres pestañas. */
 export interface ReporteProyeccionVM {
     proyeccion: ProyeccionResponseDTO;
@@ -349,6 +544,9 @@ export interface ReporteProyeccionVM {
     backtesting: BacktestingResponseDTO | null;
     /** true cuando la API no respondió y se están mostrando datos de respaldo. */
     esRespaldo: boolean;
+    /** Respaldo parcial: GetFlujo respondió pero el diagnóstico o el backtesting no. */
+    diagnosticoEsRespaldo: boolean;
+    backtestingEsRespaldo: boolean;
 }
 
 /**
@@ -358,7 +556,7 @@ export interface ReporteProyeccionVM {
  * forma y pasan por los mismos adaptadores. Se avisa con `esRespaldo` para que
  * la pantalla lo indique y esas cifras no se confundan con las reales.
  */
-const getReporteProyeccion = async (
+const getReporteProyeccionFCO = async (
     fecha: string,
     horizonte = HORIZONTE_POR_DEFECTO
 ): Promise<ReporteProyeccionVM> => {
@@ -371,6 +569,8 @@ const getReporteProyeccion = async (
     // El respaldo devuelve el objeto del mock tal cual, así que basta comparar
     // la referencia para saber si la respuesta vino de la API o del archivo.
     const esRespaldo = flujo === respaldoDe(FLUJO_RESPALDO, fecha);
+    const diagnosticoEsRespaldo = diagnostico !== null && diagnostico === respaldoDe(DIAGNOSTICO_RESPALDO, fecha);
+    const backtestingEsRespaldo = backtesting !== null && backtesting === respaldoDe(BACKTESTING_RESPALDO, fecha);
 
     return {
         proyeccion: mapearProyeccion(flujo, diagnostico),
@@ -378,7 +578,30 @@ const getReporteProyeccion = async (
         diagnostico: diagnostico ? mapearDiagnostico(diagnostico, flujo) : null,
         backtesting: mapearBacktesting(backtesting),
         esRespaldo,
+        diagnosticoEsRespaldo,
+        backtestingEsRespaldo,
     };
+};
+
+/**
+ * Carga la corrida del período desde el motor. Si el motor no responde se usa
+ * ProyeccionFCO (corridas precalculadas), que a su vez cae a los datos de
+ * respaldo; si eso tampoco tiene el período, se propaga el error del motor.
+ */
+const getReporteProyeccion = async (
+    fecha: string,
+    horizonte = HORIZONTE_POR_DEFECTO
+): Promise<ReporteProyeccionVM> => {
+    try {
+        return await getReporteMotor(fecha);
+    } catch (errorMotor) {
+        console.error("Motor de proyección no disponible, probando ProyeccionFCO:", errorMotor);
+        try {
+            return await getReporteProyeccionFCO(fecha, horizonte);
+        } catch {
+            throw errorMotor;
+        }
+    }
 };
 
 export {

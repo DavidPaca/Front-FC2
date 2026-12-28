@@ -17,9 +17,13 @@ import BovedaTransportadora from "../modulos/mantenimiento/bovedaTransportadora"
 import Feriado from "../modulos/mantenimiento/feriado";
 import FlujoCajaOperativo from "../modulos/reportes/FlujoCajaOperativo";
 import FlujoCajaOperativoEstadistico from "../modulos/reportes/FlujoCajaOperativoEstadistico";
+import PosicionDiaria from "../modulos/reportes/posicionDiaria/PosicionDiaria";
 import Escenario from "../modulos/parametrizacion/escenario/escenario";
 import EntidadFinanciera from "../modulos/backoffice/entidadFinanciera";
 import GestionRiesgo from "../modulos/gestionRiesgo/gestionRiesgo";
+import Dashboard from "../modulos/dashboard/dashboard";
+import CargarEstructuras from "../modulos/datos/CargarEstructuras";
+import CargarBalances from "../modulos/datos/CargarBalances";
 
 //Carga perezosa de la página
 const Error500 = lazy(() => import("../500"));
@@ -76,8 +80,11 @@ const AppRoutes = () => {
   return (
     <Routes>
       {/* Rutas públicas */}
-      <Route path="/" element={<Navigate to="/home" replace />} />
-      <Route path="/home" element={<Home />} />
+      {/* La opción "Inicio" del SSO abre la raíz o /home: ambas llevan al Dashboard Gerencial */}
+      <Route path="/" element={<Navigate to="/Dashboard/Inicio" replace />} />
+      <Route path="/home" element={<Navigate to="/Dashboard/Inicio" replace />} />
+      {/* Página de referencia de componentes del Starter Kit IDCE */}
+      <Route path="/starter-kit" element={<Home />} />
       <Route path="/500" element={<Error500 />} />
       <Route path="/404" element={<Error404 />} />
       {/*Rutas protegidas con layout (PONER EL NOMBRE DEL PRODUCTO al path padre)*/}
@@ -89,6 +96,8 @@ const AppRoutes = () => {
           </ProtectedRoute>
         }
       >
+        <Route index element={<Dashboard/>}/>
+        <Route path="Inicio" element={<Dashboard/>}/>
         <Route path="Administracion/Configuracion" element={<Configuracion />}/>
         <Route path="Mantenimiento/Agencia" element={<Agencia/>}/>
         <Route path="Mantenimiento/Boveda" element={<Boveda/>}/>
@@ -96,9 +105,12 @@ const AppRoutes = () => {
         <Route path="Mantenimiento/Feriado" element={<Feriado/>}/>
         <Route path="Reportes/FlujoCajaOperativo" element={<FlujoCajaOperativo />}/>
         <Route path="Reportes/FlujoCajaOperativoEstadistico" element={<FlujoCajaOperativoEstadistico />}/>
+        <Route path="Reportes/PosicionDiaria" element={<PosicionDiaria />}/>
         <Route path="Parametrizacion/Escenario" element={<Escenario/>}/>
         <Route path="Backoffice/EntidadFinanciera" element={<EntidadFinanciera/>}/>
         <Route path="GestionRiesgo/MantenimientoCuposOficina" element={<GestionRiesgo/>}/>
+        <Route path="Datos/CargarEstructuras" element={<CargarEstructuras/>}/>
+        <Route path="Datos/CargarBalances" element={<CargarBalances/>}/>
 
       </Route>
       {/* Catch-all para cualquier ruta no encontrada */}

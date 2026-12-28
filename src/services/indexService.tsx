@@ -16,6 +16,9 @@ import { initializeEscenarioService } from "./escenarioService";
 import { initializeEntidadFinancieraService } from "./entidadFinancieraService";
 import { initializeGestionRiesgoService } from "./gestionRiesgoService";
 import { initializeFlujoCajaOperativoEstadisticoService } from "./flujoCajaOperativoEstadisticoService";
+import { initializeDashboardService } from "./dashboardService";
+import { initializeMotorFCService } from "./motorFCService";
+import { initializeCargaDatosService } from "./cargaDatosService";
 
 type ServiceInitializer = (config: RoutesConfig) => void;
 
@@ -37,6 +40,9 @@ const allServices: ServiceInitializer[] = [
   initializeEntidadFinancieraService,
   initializeGestionRiesgoService,
   initializeFlujoCajaOperativoEstadisticoService,
+  initializeDashboardService,
+  initializeMotorFCService,
+  initializeCargaDatosService,
 ];
 
 //Funcion Maestra de inicialización de servicios

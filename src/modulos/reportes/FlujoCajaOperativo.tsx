@@ -1,10 +1,11 @@
 import React, { useState, useMemo, useEffect } from "react";
-import { Table, Input, Select, Spin, Button } from "antd";
+import { Table, Input, Select, Spin, Button, Segmented } from "antd";
 import type { ColumnType } from "antd/es/table";
 import useService from "../../hooks/useService";
+import VistaEconometrica from "./flujoCajaOperativoEconometrico/VistaEconometrica";
 import { EscenarioDTO, BucketDTO } from "../../types/escenario";
 import { getAllEscenarios, getAllBuckets, getFlujoCajaOperativo, getFechas } from "../../services/escenarioService";
-import { SearchOutlined, FolderOpenOutlined, BarChartOutlined, ArrowUpOutlined, FilterOutlined, DownOutlined, UpOutlined, DownloadOutlined } from "@ant-design/icons";
+import { SearchOutlined, FolderOpenOutlined, BarChartOutlined, ArrowUpOutlined, FilterOutlined, DownOutlined, UpOutlined, DownloadOutlined, TableOutlined, FundOutlined } from "@ant-design/icons";
 import ReactECharts from "echarts-for-react";
 import ExcelJS from "exceljs";
 import { saveAs } from "file-saver";
@@ -24,6 +25,8 @@ interface TableRow {
   proy: number;
   vari: number;
 }
+
+type Vista = "operativo" | "econometrico";
 
 const sum = (arr: number[]) => arr.reduce((a, b) => a + b, 0);
 
@@ -231,6 +234,14 @@ export default function FlujoCajaOperativo() {
   const [metodoRenovacion, setMetodoRenovacion] = useState<string | undefined>(undefined);
   const [diaPago, setDiaPago] = useState<number | undefined>(undefined);
   const [isExporting, setIsExporting] = useState(false);
+  const [vista, setVista] = useState<Vista>("operativo");
+  // El panel del motor se monta al abrirlo por primera vez y luego se conserva: cada proyección cuesta segundos o minutos
+  const [motorAbierto, setMotorAbierto] = useState(false);
+
+  const cambiarVista = (v: Vista) => {
+    setVista(v);
+    if (v === "econometrico") setMotorAbierto(true);
+  };
 
   const { data: dataEscenarios, execute: dataEscenariosExecute } = useService<EscenarioDTO[]>(
     getAllEscenarios, [], []
@@ -520,12 +531,29 @@ export default function FlujoCajaOperativo() {
               Flujo de Caja Operativo
             </h1>
             <p className="text-[10px] text-slate-400 font-medium">
-              Reporte de flujo de caja operativo de la cooperativa
+              {vista === "operativo"
+                ? "Reporte de flujo de caja operativo de la cooperativa"
+                : "Proyección econométrica del flujo por rubro sobre los balances mensuales (B11)"}
             </p>
           </div>
         </div>
+        <Segmented
+          value={vista}
+          onChange={(v) => cambiarVista(v as Vista)}
+          options={[
+            { value: "operativo", label: <span className="flex items-center gap-1 text-[11px]"><TableOutlined /> Operativo</span> },
+            { value: "econometrico", label: <span className="flex items-center gap-1 text-[11px]"><FundOutlined /> Econométrico</span> },
+          ]}
+        />
       </div>
 
+      {motorAbierto && (
+        <div className={vista === "econometrico" ? "" : "hidden"}>
+          <VistaEconometrica />
+        </div>
+      )}
+
+      <div className={vista === "operativo" ? "space-y-2" : "hidden"}>
       {/* Filter bar */}
       <div className="bg-white rounded-2xl p-3 shadow-md border border-gray-100 space-y-2">
         <div className="flex flex-col sm:flex-row items-start justify-between gap-1.5">
@@ -828,6 +856,7 @@ export default function FlujoCajaOperativo() {
         ) : (
           <div className="text-center py-4 text-slate-500 text-[10px] font-medium">No existen datos. Seleccione una fecha y un Escenario.</div>
         )}
+      </div>
       </div>
     </div>
   );
