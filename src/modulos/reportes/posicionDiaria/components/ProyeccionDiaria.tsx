@@ -58,7 +58,7 @@ const ProyeccionDiaria: React.FC<{
                     showIcon
                     message={
                         <span className="text-[11px]">
-                            <b>Avisos del motor:</b> {D.avisos.join("; ")}.
+                            <b>Fechas con comportamiento estacional en el horizonte:</b> {D.avisos.join("; ")}.
                         </span>
                     }
                 />
