@@ -234,9 +234,9 @@ export default function FlujoCajaOperativo() {
   const [metodoRenovacion, setMetodoRenovacion] = useState<string | undefined>(undefined);
   const [diaPago, setDiaPago] = useState<number | undefined>(undefined);
   const [isExporting, setIsExporting] = useState(false);
-  const [vista, setVista] = useState<Vista>("operativo");
+  const [vista, setVista] = useState<Vista>("econometrico");
   // El panel del motor se monta al abrirlo por primera vez y luego se conserva: cada proyección cuesta segundos o minutos
-  const [motorAbierto, setMotorAbierto] = useState(false);
+  const [motorAbierto, setMotorAbierto] = useState(true);
 
   const cambiarVista = (v: Vista) => {
     setVista(v);
@@ -541,8 +541,8 @@ export default function FlujoCajaOperativo() {
           value={vista}
           onChange={(v) => cambiarVista(v as Vista)}
           options={[
-            { value: "operativo", label: <span className="flex items-center gap-1 text-[11px]"><TableOutlined /> Operativo</span> },
             { value: "econometrico", label: <span className="flex items-center gap-1 text-[11px]"><FundOutlined /> Econométrico</span> },
+            { value: "operativo", label: <span className="flex items-center gap-1 text-[11px]"><TableOutlined /> Operativo</span> },
           ]}
         />
       </div>

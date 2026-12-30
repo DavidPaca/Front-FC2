@@ -1,6 +1,13 @@
 import api from "../interceptors/authInterceptor";
 import { RoutesConfig } from "../types/routesConfig";
-import { CargaResumenDTO, EstructuraCarga, RespuestaSubidaDTO } from "../types/cargaDatos";
+import {
+    CargaBitacoraDTO,
+    CargaResumenDTO,
+    EstructuraCarga,
+    EstructurasDetalleDTO,
+    MotorSaludDTO,
+    RespuestaSubidaDTO,
+} from "../types/cargaDatos";
 
 var API_URL = "";
 
@@ -40,4 +47,27 @@ const getResumenCarga = async (estructura: EstructuraCarga): Promise<CargaResume
     return response.data?.data;
 };
 
-export { initializeCargaDatosService, mensajeErrorCarga, subirEstructura, getResumenCarga };
+const getCargas = async (): Promise<CargaBitacoraDTO[]> => {
+    const response = await api.get(`${API_URL}/Carga/GetCargas`, opciones());
+    return response.data?.data ?? [];
+};
+
+const getEstructurasDetalle = async (): Promise<EstructurasDetalleDTO> => {
+    const response = await api.get(`${API_URL}/Carga/GetEstructurasDetalle`, opciones());
+    return response.data?.data;
+};
+
+const getSaludMotor = async (): Promise<MotorSaludDTO> => {
+    const response = await api.get(`${API_URL}/MotorFC/GetSalud`, opciones());
+    return response.data?.data;
+};
+
+export {
+    initializeCargaDatosService,
+    mensajeErrorCarga,
+    subirEstructura,
+    getResumenCarga,
+    getCargas,
+    getEstructurasDetalle,
+    getSaludMotor,
+};

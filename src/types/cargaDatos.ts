@@ -28,3 +28,55 @@ export interface RespuestaSubidaDTO {
     message: string;
     totalRegistros: number;
 }
+
+/** GET api/Carga/GetCargas */
+export interface CargaBitacoraDTO {
+    cargaID: number;
+    fechaCorte: string;
+    periodicidad: string;
+    estructura: string;
+    fuente: string;
+    archivo: string | null;
+    filas: number;
+    simulado: boolean;
+    reemplazo: boolean;
+    usuario: string | null;
+    cargadoEn: string;
+}
+
+export interface CuadreLineaDTO {
+    concepto: string;
+    cuenta: string;
+    estructura: number;
+    b11: number | null;
+    diferencia: number | null;
+    /** null si ese corte no tiene B11. */
+    cuadra: boolean | null;
+}
+
+export interface EstructuraCorteDTO {
+    fechaCorte: string;
+    d01: number | null;
+    c01: number | null;
+    c02: number | null;
+    s01: number | null;
+    cuadre: CuadreLineaDTO[];
+}
+
+/** GET api/Carga/GetEstructurasDetalle */
+export interface EstructurasDetalleDTO {
+    cortesB11: number;
+    b11Desde: string | null;
+    b11Hasta: string | null;
+    cortes: EstructuraCorteDTO[];
+}
+
+/** GET api/MotorFC/GetSalud */
+export interface MotorSaludDTO {
+    estado: string;
+    motorVersion: string;
+    baseConectada: boolean;
+    cortesDisponibles: number;
+    ultimoCorte: string | null;
+    primerProyectable: string | null;
+}

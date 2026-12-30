@@ -24,6 +24,7 @@ import GestionRiesgo from "../modulos/gestionRiesgo/gestionRiesgo";
 import Dashboard from "../modulos/dashboard/dashboard";
 import CargarEstructuras from "../modulos/datos/CargarEstructuras";
 import CargarBalances from "../modulos/datos/CargarBalances";
+import CargarDatos from "../modulos/datos/CargarDatos";
 
 //Carga perezosa de la página
 const Error500 = lazy(() => import("../500"));
@@ -109,6 +110,7 @@ const AppRoutes = () => {
         <Route path="Parametrizacion/Escenario" element={<Escenario/>}/>
         <Route path="Backoffice/EntidadFinanciera" element={<EntidadFinanciera/>}/>
         <Route path="GestionRiesgo/MantenimientoCuposOficina" element={<GestionRiesgo/>}/>
+        <Route path="Datos/CargarDatos" element={<CargarDatos/>}/>
         <Route path="Datos/CargarEstructuras" element={<CargarEstructuras/>}/>
         <Route path="Datos/CargarBalances" element={<CargarBalances/>}/>
 
